@@ -6,9 +6,11 @@
 for the student Colab notebook and teaching slides. The lab uses comment
 checkpoints and a short visual driving course.
 
-Class-opening icebreaker: [Snackdown Derby](activities/snackdown-derby/README.md)
-is a six-minute four-team ticket race with randomized winners, cartoon snack
-battles, original music, and 18 printable tickets. Run one Python file.
+Class-opening icebreaker: [Snack City Royale](activities/snack-city-royale/README.md)
+is a three-minute automatic city battle royale for the four snack teams, with
+randomized winners, cartoon chases, food weapons, and 18 printable tickets.
+Run one Python file. The earlier
+[Snackdown Derby](activities/snackdown-derby/README.md) remains available too.
 
 ## Students: start Week 6
 
