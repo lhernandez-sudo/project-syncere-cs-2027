@@ -12,7 +12,9 @@ class CityLauncherTests(unittest.TestCase):
     def test_standalone_three_minute_show(self):
         page = build_page()
         self.assertIn("const DURATION=180", page)
-        self.assertIn("SNACK CITY ROYALE", page)
+        self.assertIn("SNACK CITY SHOOTOUT", page)
+        self.assertIn("const FPS_PANES=", page)
+        self.assertIn("function fpsGun(", page)
         for name in ("CHEESY", "JUICY", "CRISPY", "SPICY"):
             self.assertIn(name, page)
         self.assertNotIn('<script src=', page)

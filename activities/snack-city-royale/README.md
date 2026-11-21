@@ -1,8 +1,8 @@
-# Snack City Royale
+# Snack City Shootout
 
-A three-minute, automatic battle-royale icebreaker for the four snack teams:
+A three-minute, automatic four-screen first-person shooter icebreaker for the four snack teams:
 **Cheesy, Juicy, Crispy, and Spicy**. Hand out the same team tickets as the
-Derby, project the city, and cheer for the last snack standing.
+Derby, project the four feeds, and cheer for the last snack standing.
 
 ## Run
 
@@ -19,17 +19,19 @@ No installation, server, internet connection, or student devices are needed.
 
 ## The show
 
-- Neon city streets with moving traffic, food businesses, and palm trees.
-- Original cartoon cars and food-themed weapons for each snack.
-- Eight automatic encounters, police chases, loot drops, wanted stars, and
-  a shrinking sauce-storm circle.
+- Four simultaneous first-person views of the same 3D street arena.
+- Each snack carries its matching food gun: fondue cannon, juice-pressure
+  blaster, air-fryer launcher, or hot-sauce flamethrower.
+- Held weapons, crosshairs, recoil, food projectiles, hit markers, incoming
+  splashes, health displays, and a shared-world minimap in each feed.
+- Eight automatic shootouts and GTA-inspired wanted-star presentation.
 - Three permanent knockouts at 1:20, 2:05, and 2:46. Wrecked cars remain visible.
 - A winner celebration during the final 14 seconds of the three-minute show.
 - Each team has an equal 25% chance of winning. A fresh show draws a new result.
 
 This is an automatic spectator show, with a randomized champion and scripted
-chases and knockouts. Students cheer for their tickets rather than controlling
-the cars. All visuals, food attacks, and synthesized music are original.
+shootouts and knockouts. Students cheer for their tickets rather than controlling
+the characters. All visuals, food attacks, and synthesized music are original.
 
 ## Host controls
 

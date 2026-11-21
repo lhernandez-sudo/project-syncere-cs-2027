@@ -6,9 +6,9 @@
 for the student Colab notebook and teaching slides. The lab uses comment
 checkpoints and a short visual driving course.
 
-Class-opening icebreaker: [Snack City Royale](activities/snack-city-royale/README.md)
-is a three-minute automatic city battle royale for the four snack teams, with
-randomized winners, cartoon chases, food weapons, and 18 printable tickets.
+Class-opening icebreaker: [Snack City Shootout](activities/snack-city-royale/README.md)
+is a three-minute automatic four-screen first-person shootout for the snack
+teams, with randomized winners, food-themed guns, and 18 printable tickets.
 Run one Python file. The earlier
 [Snackdown Derby](activities/snackdown-derby/README.md) remains available too.
 
