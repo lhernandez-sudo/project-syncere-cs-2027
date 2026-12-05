@@ -356,6 +356,11 @@ https://github.com/raspberrypi/picamera2/blob/main/picamera2/request.py
 
 ## Live object-detection camera preview
 
+**Students:** double-click [open-picarx-camera.bat](../../../open-picarx-camera.bat)
+in the project root. Enter the Pi's current IP address to open its running live
+detection feed in your browser. This launcher does not start the server or
+command the motors. The laptop must be able to reach the Pi on the network.
+
 Stop the Vilib preview with **Ctrl+C** first so it releases the CSI camera.
 From the repository root on the Pi:
 

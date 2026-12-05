@@ -1,5 +1,13 @@
 # Project Syncere — Computer Science 2027
 
+## Open the PiCar-X live camera
+
+Double-click [open-picarx-camera.bat](open-picarx-camera.bat) in the project root.
+Enter the Pi's current IP address (ask the instructor), or press Enter to use
+`192.168.1.227`. It opens the live detection feed in your default browser.
+Your laptop must be able to reach the Pi on the same network, and the instructor
+must have started the camera preview. This viewer does not move the car.
+
 ## Current capstone lab: your Python driver
 
 [Open the guided driving lesson](projects/december-capstone/README.md#current-lesson-guided-picar-x-driving-lab)
