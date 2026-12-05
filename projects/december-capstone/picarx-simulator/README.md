@@ -396,6 +396,19 @@ frames instead of building a queue. Stream open/read timeouts report failures
 instead of silently reusing an old frame. This limits local buffering, but cannot
 measure or remove latency already introduced by the upstream camera server.
 
+After restarting the Pi, the camera can be opened directly without Vilib. The
+following profile was tested with a physical sign in the classroom and observed
+about 0.42 seconds per scan, with one stop-sign detection at 88% confidence:
+
+```bash
+.camera-venv/bin/python camera_detection_preview.py --camera picamera2 --host 0.0.0.0 --image-size 480 --threads 2
+```
+
+In that direct-camera view, 416 pixels ran at about 0.32 seconds but missed the
+sign in an observed frame. Use the 480 profile for this setup, and retest after
+changes to sign size, distance or lighting. These observations are not an
+accuracy evaluation. Stop any other camera preview before using this command.
+
 Open **http://PI-IP-ADDRESS:9001/** on the laptop, using the Pi's current SSH IP.
 The preview draws OpenCV bounding boxes, confidence scores and the `scan()` label.
 YOLO recognizes people and stop signs; Picamera2 captures the CSI camera, while
