@@ -29,6 +29,13 @@ ___________________________________________________________________________
 
 ## My supervised turn
 
+Track start-to-box distance: __________ cm   Speed cap: __________
+
+Measured gap after stopping: __________ cm   Controller version: __________
+
+Keep the same start and box positions for a fair retest. The 25 cm code
+threshold is not a guarantee of the physical stopping gap.
+
 Test type: sensor observation / software preview / raised wheels / floor trial
 
 Measured input: ____________________________________________________________

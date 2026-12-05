@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiCar-X Pit Stop Quiz</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#fff;background:#10233d;font-synthesis:none}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 80% 0%,#24546f,transparent 48%),#10233d}main{max-width:1250px;margin:auto;padding:30px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;border-bottom:1px solid #ffffff35;padding-bottom:20px}.brand{font-weight:800;letter-spacing:2px;font-size:18px}.meta{display:flex;align-items:center;gap:15px}.badge{background:#ffffff15;padding:12px 18px;border-radius:12px}button,select,input{font:inherit}button,select{border:0;border-radius:12px;padding:14px 20px}button{cursor:pointer;font-weight:700}button:focus-visible,select:focus-visible{outline:4px solid #ffe389;outline-offset:4px}button:disabled{cursor:default}h1{font-size:clamp(38px,6vw,72px);max-width:950px;margin:25px 0}h2{font-size:clamp(29px,3.2vw,46px);line-height:1.2;margin:24px 0}p{font-size:22px;line-height:1.5;max-width:950px}.eyebrow{color:#9de9e0;font-size:17px;letter-spacing:2px;font-weight:700;margin-top:38px}.primary{background:#99f1d8;color:#10233d}.secondary{background:#ffffff18;color:#fff}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin:26px 0}.small{font-size:17px;color:#c6d9e5}.answers{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:25px}.answer{display:flex;gap:16px;align-items:center;text-align:left;color:#fff;min-height:105px;font-size:25px;border:4px solid transparent;transition:transform .12s,opacity .12s}.answer:not(:disabled):hover{transform:translateY(-3px)}.letter{background:#0003;border-radius:8px;padding:10px 14px;font-size:22px}.answer:nth-child(1){background:#b52c45}.answer:nth-child(2){background:#2457a7}.answer:nth-child(3){background:#805400}.answer:nth-child(4){background:#18704f}.answer.correct{border-color:#b9ffe0;box-shadow:0 0 0 3px #b9ffe055}.answer.wrong{border-color:#ffb2bd}.answer.dim{opacity:.45}.timer{font-size:30px;font-weight:bold;color:#a9ffe0;min-width:80px}.timer.urgent{color:#ffba96}pre{font:clamp(19px,2.2vw,28px)/1.45 Consolas,monospace;background:#07172b;padding:22px 28px;border-radius:16px;white-space:pre-wrap;border-left:6px solid #72dbcc;margin:20px 0;tab-size:4}.feedback{margin-top:22px;padding:18px 24px;border-radius:14px;background:#ffffff12;font-size:22px;line-height:1.45}.feedback strong{display:block;color:#b9ffe0;font-size:27px;margin-bottom:6px}.footer{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:24px}.progress{height:8px;border-radius:10px;background:#ffffff20;margin-top:20px}.progress span{display:block;height:100%;background:#8ae9d3;transition:width .2s;border-radius:10px}.result-number{font-size:90px;font-weight:800;color:#a9ffe0;margin:20px 0}.summary{display:grid;gap:10px;margin:24px 0}.summary div{padding:14px 18px;background:#ffffff10;border-radius:10px;font-size:18px}.hidden{display:none!important}@media(max-width:650px){main{padding:20px}header{align-items:flex-start}.answers{grid-template-columns:1fr}.answer{font-size:21px;min-height:85px}.brand{font-size:14px}.meta{gap:6px}.badge{padding:8px}.timer{font-size:23px}p{font-size:19px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">PiCar-X / PIT STOP QUIZ</div><div class="meta"><span class="badge" id="score">Score on this screen: 0</span><button id="fullscreen" class="secondary" aria-label="Toggle fullscreen">Full screen</button></div></header>
+<section id="intro">
+ <div class="eyebrow">8 QUESTIONS / ABOUT 10 MINUTES</div><h1>Can you predict the next move?</h1>
+ <p>A quick pit stop for the Python skills behind your car simulation. Read the code, choose an answer, then explain why it works.</p>
+ <div class="controls"><label for="duration">Seconds per question</label><select id="duration"><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option></select><label><input id="sound" type="checkbox"> Sound effects</label><button id="start" class="primary">Start the quiz</button></div>
+ <p class="small">Project this screen and let students choose A–D, or open a separate copy on each laptop. Scores stay on each screen. There is no phone join code or shared leaderboard.</p>
+ <p class="small">Correct answer: 1,000 points. No speed bonus. Discuss the answer before moving on. You can pause the timer.</p>
+</section>
+<section id="play" class="hidden">
+ <div class="controls"><span class="badge" id="question-count"></span><span id="timer" class="timer" aria-label="Seconds remaining"></span><button id="pause" class="secondary">Pause timer</button><button id="reveal" class="secondary">Reveal answer</button></div>
+ <h2 id="question"></h2><pre id="code" class="hidden"></pre><div id="answers" class="answers"></div>
+ <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
+ <div class="footer"><button id="next" class="primary hidden">Next question</button><span class="small" id="hint">Choose A, B, C or D. Keyboard keys work too.</span></div>
+ <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+</section>
+<section id="finish" class="hidden"><div class="eyebrow">PIT STOP COMPLETE</div><h1>Explain one answer you changed your mind about.</h1><div class="result-number" id="result"></div><p id="result-text"></p><div class="summary" id="summary"></div><div class="controls"><button id="restart" class="primary">Play again</button></div><p class="small">This is practice feedback for this screen. It is not a student grade or a physical-car score.</p></section>
+</main>
+<script>
+'use strict';
+const questions = [
+ {title:'The camera sends a word. Which value is text?',code:'camera_word = "human"\ndistance_cm = 80.0',choices:['80.0','"human"','Both values','Neither value'],answer:1,why:'"human" is a string. 80.0 is a number. Your controller can compare the camera word with a known label.',tag:'Variables and inputs'},
+ {title:'The box is exactly 25 cm away. Which message appears?',code:'distance_cm = 25\nif distance_cm < 25:\n    print("too close")\nelse:\n    print("distance allows")',choices:['too close','Both messages','distance allows','Nothing prints'],answer:2,why:'25 < 25 is False. The else branch runs. This example checks distance only; another hazard could still require stopping.',tag:'Conditions and boundaries'},
+ {title:'A function reaches return. What ends?',code:'',choices:['The entire computer program','Every loop in the program','The Raspberry Pi shuts down','The current function call'],answer:3,why:'return ends the current call. The runner can call control_step again with fresh sensor inputs.',tag:'Functions and return'},
+ {title:'What value does gap receive when this function is called?',code:'def show_gap(gap):\n    print(gap)\n\nshow_gap(18)',choices:['18','The word "gap"','0','The function name'],answer:0,why:'18 is the argument. The parameter gap receives that value, so the function prints 18.',tag:'Parameters and arguments'},
+ {title:'How many times does print run? The box demands a recount.',code:'readings = [80, 24, 25]\nfor reading in readings:\n    print(reading)',choices:['1 time','3 times','25 times','80 times'],answer:1,why:'The list has three items. The loop visits each item once and prints 80, then 24, then 25.',tag:'Lists and for loops'},
+ {title:'Which line keeps this loop from having an extremely long school day?',code:'checks_left = 3\nwhile checks_left > 0:\n    print(checks_left)\n    checks_left = checks_left - 1',choices:['checks_left = 3','while checks_left > 0:','checks_left = checks_left - 1','print(checks_left)'],answer:2,why:'The update changes the value from 3 to 2 to 1 to 0. Then the condition becomes False. Do not run a version with that update removed.',tag:'While-loop termination'},
+ {title:'The view changes: clear, human, clear. What should the driver request?',code:'Distance stays at 80 cm.\nThe runner reads a fresh camera word each time.',choices:['Move, stop, move','Move, move, move','Stop forever after the human','Stop, stop, stop'],answer:0,why:'Yield while the human is visible. When fresh inputs show the view is clear again, the normal clear-road rule can allow movement.',tag:'Fresh inputs and the runner'},
+ {title:'Which line actually requests a motor stop? Saying “stop” very loudly is not an API.',code:'',choices:['print("stop")','return "stop"','message = "stop"','car.stop()'],answer:3,why:'car.stop() calls the car stop method. Printing, storing or returning the word "stop" does not itself command the motors.',tag:'Values versus actions'}
+];
+const $ = id => document.getElementById(id);
+let index=0,score=0,results=[],remaining=30,limit=30,paused=false,answered=false,timerId=null,endAt=0,audioContext=null;
+function stopTimer(){if(timerId!==null)clearInterval(timerId);timerId=null;}
+function tone(correct){
+ if(!$('sound').checked)return;
+ try{audioContext ||= new (window.AudioContext||window.webkitAudioContext)();audioContext.resume();const start=audioContext.currentTime;[correct?523:196,correct?659:164,correct?784:130].forEach((freq,i)=>{const o=audioContext.createOscillator(),g=audioContext.createGain();o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(0.08,start+i*.11);g.gain.exponentialRampToValueAtTime(.001,start+i*.11+.15);o.connect(g);g.connect(audioContext.destination);o.start(start+i*.11);o.stop(start+i*.11+.16);});}catch(e){/* Audio is optional. */}
+}
+function paintTimer(){const shown=Math.max(0,Math.ceil(remaining));$('timer').textContent=paused?'Paused':`${shown}s`;$('timer').classList.toggle('urgent',shown<=5&&!paused);$('progress').style.width=`${Math.max(0,remaining/limit)*100}%`;}
+function tick(){if(paused||answered)return;remaining=Math.max(0,(endAt-performance.now())/1000);paintTimer();if(remaining<=0)answer(null,'Time is up');}
+function beginClock(){endAt=performance.now()+remaining*1000;timerId=setInterval(tick,100);paintTimer();}
+function showQuestion(){
+ stopTimer();answered=false;paused=false;remaining=limit;
+ const q=questions[index];$('question-count').textContent=`Question ${index+1} of ${questions.length}`;$('question').textContent=q.title;
+ $('code').textContent=q.code;$('code').classList.toggle('hidden',!q.code);$('answers').replaceChildren();
+ q.choices.forEach((choice,i)=>{const b=document.createElement('button');b.className='answer';const letter=document.createElement('span');letter.className='letter';letter.textContent='ABCD'[i];const label=document.createElement('span');label.textContent=choice;b.append(letter,label);b.addEventListener('click',()=>answer(i));$('answers').append(b);});
+ $('feedback').classList.add('hidden');$('feedback').replaceChildren();$('next').classList.add('hidden');$('pause').textContent='Pause timer';$('pause').disabled=false;$('reveal').disabled=false;$('hint').textContent='Choose A, B, C or D. Keyboard keys work too.';
+ beginClock();
+}
+function answer(chosen,reason=''){
+ if(answered)return;answered=true;stopTimer();const q=questions[index],correct=chosen===q.answer;
+ if(correct)score+=1000;results.push({chosen,correct});$('score').textContent=`Score on this screen: ${score.toLocaleString()}`;
+ [...$('answers').children].forEach((b,i)=>{b.disabled=true;b.classList.toggle('correct',i===q.answer);b.classList.toggle('wrong',chosen===i&&!correct);b.classList.toggle('dim',i!==q.answer&&i!==chosen);});
+ const heading=document.createElement('strong');heading.textContent=correct?'Correct! +1,000':reason||'Good question to review';
+ const explanation=document.createElement('span');explanation.textContent=`Answer ${'ABCD'[q.answer]}: ${q.why}`;$('feedback').append(heading,explanation);$('feedback').classList.remove('hidden');$('next').textContent=index===questions.length-1?'See results':'Next question';$('next').classList.remove('hidden');$('pause').disabled=true;$('reveal').disabled=true;$('hint').textContent='Take a moment to explain the answer before continuing.';tone(correct);
+}
+function start(){stopTimer();index=0;score=0;results=[];limit=Number($('duration').value);$('score').textContent='Score on this screen: 0';$('intro').classList.add('hidden');$('finish').classList.add('hidden');$('play').classList.remove('hidden');showQuestion();}
+function finish(){stopTimer();$('play').classList.add('hidden');$('finish').classList.remove('hidden');const correct=results.filter(r=>r.correct).length;$('result').textContent=`${correct} / ${questions.length}`;$('result-text').textContent=`${score.toLocaleString()} points on this screen. Choose one concept to explain before returning to your project.`;$('summary').replaceChildren();questions.forEach((q,i)=>{const row=document.createElement('div');row.textContent=`${results[i].correct?'✓':'Review'}  ${i+1}. ${q.tag} — answer ${'ABCD'[q.answer]}`;$('summary').append(row);});}
+$('start').addEventListener('click',start);$('restart').addEventListener('click',()=>{stopTimer();$('finish').classList.add('hidden');$('intro').classList.remove('hidden');});
+$('next').addEventListener('click',()=>{if(!answered)return;if(index===questions.length-1)finish();else{index++;showQuestion();}});
+$('reveal').addEventListener('click',()=>answer(null,'Answer revealed'));
+$('pause').addEventListener('click',()=>{if(answered)return;if(!paused){remaining=Math.max(0,(endAt-performance.now())/1000);paused=true;stopTimer();$('pause').textContent='Resume timer';paintTimer();}else{paused=false;$('pause').textContent='Pause timer';beginClock();}});
+$('fullscreen').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){$('fullscreen').textContent='Use browser full screen';}});
+document.addEventListener('keydown',e=>{if(e.repeat||e.target.matches('input,select,textarea'))return;const key=e.key.toUpperCase();if(!$('play').classList.contains('hidden')&&!answered&&'ABCD'.includes(key)&&key.length===1){e.preventDefault();answer('ABCD'.indexOf(key));}});
+window.addEventListener('pagehide',stopTimer);
+</script></body></html>

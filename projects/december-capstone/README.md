@@ -8,12 +8,23 @@ Use the [classroom connection kit](picarx-simulator/classroom-setup/README.md)
 for the tested USB SSH connection, joining school Wi-Fi, camera preview, and
 transferring a student workbook. USB access works independently of school Wi-Fi.
 
-## Current lesson: guided PiCar-X driving lab
+## Current lesson: track building and showcase
 
-**December 5 continuation:** [From simulation to the real car](lessons/2026-12-05-from-simulation-to-car/README.md)
-runs 9:00 AM–1:00 PM with individual notebook work, beginner review, and 18
-supervised hardware appointments. It reuses the existing Colab workbook and
-includes a test record and showcase rehearsal.
+**December 5:** [Build the track and prepare the showcase](lessons/2026-12-05-from-simulation-to-car/README.md)
+runs 9:00 AM–1:00 PM with a twenty-minute simulation/functions/loops review, shared track construction,
+18 supervised test appointments, and individual showcase preparation. It reuses
+the submitted Colab models and includes an
+[family showcase starter](showcase/picarx-family-showcase-starter.pptx).
+Everyone has 45 minutes of protected slide-writing time from 9:40–10:25, continues the draft
+during car appointments, adds evidence after testing, and rehearses for a
+parent audience from 12:40–12:55.
+
+- [Updated teaching slides](slides/picarx-track-and-showcase-v5.pptx)
+- [Offline Pit Stop Quiz — 10:35–10:45](activities/pit-stop-quiz/index.html)
+- [Student showcase instructions](showcase/README.md)
+- [Track-building brief](lessons/2026-12-05-from-simulation-to-car/track-plan.md)
+
+## Guided PiCar-X workbook
 
 The three-hour lab uses a beginner notebook with one student code cell,
 nine comment checkpoints, and a debug cell with an animated replay. Students

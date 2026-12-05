@@ -1,8 +1,11 @@
-# December 5: from simulation to the real car
+# December 5: build the track and prepare the showcase
 
 Saturday, December 5, 2026, 9:00 AM–1:00 PM. This continues the existing
 PiCar-X checkpoint workbook and prepares students to explain their capstone at
 the showcase. Students work individually and take supervised turns with one car.
+Open with a twenty-minute review of the simulation, functions and loops.
+Protect forty-five uninterrupted minutes for every student's family showcase
+slides. Track setup and individual testing follow the first break.
 All students completed and submitted a controller last week. Use those submitted
 models as the baseline. Do not assign the starter checkpoints again. The first
 15 minutes are arrival time. Preserve both ten-minute breaks.
@@ -13,7 +16,11 @@ needs an unknown-input stop rule. Both loop helpers in that particular copy
 remain placeholders. Review each submission individually rather than assuming
 that submission means all checks passed. Do not publish student code or names.
 
-[Open the teaching slides](../../slides/picarx-from-simulation-to-car.pptx).
+- [Updated teaching slides](../../slides/picarx-track-and-showcase-v5.pptx)
+- [Family showcase starter](../../showcase/picarx-family-showcase-starter.pptx)
+- [Showcase instructions](../../showcase/README.md)
+- [Track-building brief](track-plan.md)
+- [Individual test record](test-record.md)
 
 ## Opening idea
 
@@ -31,51 +38,155 @@ function, compare observations with predictions, then improve one rule.
 
 By the end, each student can:
 
-- Trace one call to `control_step(car, memory)` using real sensor inputs.
-- Explain why a function runs repeatedly and why `return` ends the current call.
-- Test both sides of the 25 cm threshold, including exactly 25 and invalid -1.
-- Run and explain their own `for` and terminating `while` helper functions.
-- Show a supervised hardware observation or sensor preview and record its result.
-- Explain one difference between a guided simulation and a physical car.
+- Propose a track feature that matches a working sensor and controller rule.
+- Predict one action from their submitted `control_step(car, memory)` function.
+- Record a test result and distinguish simulation from physical observations.
+- Explain an improvement and a limitation using their own showcase slides.
 
 ## Agenda
 
 | Time | Activity | Evidence |
 | --- | --- | --- |
-| 9:00–9:15 | Arrival, sign in, open saved Colab copy | Own notebook open |
-| 9:15–9:23 | Quote and individual icebreaker: ridiculous robot requests | One prediction per student |
-| 9:23–9:40 | Beginner review with a complete worked trace | Annotated sensor/action trace |
-| 9:40–9:55 | Instructor sensor demo and guided practice before independent work | Prediction compared with measurement |
-| 9:55–10:25 | Prepare submitted controller and predict hardware test results | Baseline saved and hardware test plan ready |
+| 9:00–9:15 | Arrival, open submitted model and presentation starter | Own files open |
+| 9:15–9:20 | Opening quote, goals and schedule | Today's purpose understood |
+| 9:20–9:40 | Review from slide 5: inputs, conditions, functions, for/while loops and runner | Predicted outputs and a traced controller call |
+| 9:40–10:25 | Protected 45-minute family slide-writing block for everyone | All eight slides have a personal first draft |
 | 10:25–10:35 | Break 1 | Car powered down or stopped and secured |
-| 10:35–11:20 | Hardware appointments 1–9; independent lab continues | Test record, five minutes each |
+| 10:35–10:45 | PiCar-X Pit Stop Quiz | Eight questions with explanations |
+| 10:45–10:55 | Plan and set up the prepared straight lane and box | Shared layout and measured positions |
+| 10:55–11:20 | Hardware appointments 1–5; improve slides while waiting | Test record and a learning/challenge story |
 | 11:20–11:30 | Break 2 | Pause all hardware testing |
-| 11:30–12:15 | Hardware appointments 10–18; independent lab continues | Test record, five minutes each |
-| 12:15–12:30 | Recovery appointments or fix one issue from testing | Before/after evidence |
-| 12:30–12:45 | Individual 60-second presentation rehearsal with a nearby reviewer | Specific feedback |
-| 12:45–1:00 | Save, submit, exit ticket, safe shutdown | Notebook and test record |
+| 11:30–12:35 | Hardware appointments 6–18; update results after each student's turn | Slide 7 has a supported result and test type |
+| 12:35–12:40 | Finish the family showcase draft and check claims | All eight slides personalized, no unsupported claims |
+| 12:40–12:55 | Individual two-minute family-audience rehearsal with a nearby listener | Feedback about the project, learning and evidence |
+| 12:55–1:00 | Save, submit, exit ticket, safe shutdown | Model, track/test record, presentation draft |
 
 Appointments are individual, not teams. A five-minute slot includes transfer,
-prediction, preview, a brief supervised test if ready, and reset. The 15-minute
-recovery block protects students from transfer or equipment delays. Publish a
-numbered queue without putting student names in this repository.
+prediction, preview, a brief supervised test if ready, and reset. Five slots fit
+the first 25-minute block and thirteen fit the second 65-minute block. Prepare
+materials and files beforehand. There is no separate hardware recovery block;
+use a static observation or simulation evidence if equipment is unavailable.
+Publish a numbered queue without putting student names in this repository.
 
-## Icebreaker: ridiculous robot requests
+## Build the track and start the showcase slides
 
-No teams, score, or forced performance. Show each request, allow 20 seconds of
-individual thinking, then invite a few voluntary explanations:
+### 9:40–10:25: everyone drafts their family presentation
 
-1. A car sees a giant sneaker 10 cm ahead. Its owner says “but the drip is worth it.”
-   What should it do? Which input matters most?
-2. A stop sign wears a tiny fake mustache. Does the sign become a new kind of object?
-   Distinguish what the camera might report from what the car should do.
-3. A distance sensor says -1. Has the car discovered negative space, or should we
-   stop and investigate? Why does invalid input need a rule?
+This is protected writing time, not an optional activity for students waiting
+for the car. Pause track construction during this block. Every student opens
+the [family showcase starter](../../showcase/picarx-family-showcase-starter.pptx)
+and saves their own copy in PowerPoint or Google Slides.
 
-Use the humor to introduce a concrete engineering question. Do not expect a
-beginner to know an unfamiliar function before explaining it.
+Spend the first five minutes saving copies and modeling how to turn one experience into a plain
+sentence for a parent. For example, “I used a distance reading to decide what
+action the car should take.” Students should substitute what they actually did.
+They are describing their learning, not teaching a Python lesson.
 
-## Vocabulary and concept review
+Use this 45-minute sequence:
+
+| Time | Slide-writing task |
+| --- | --- |
+| 9:40–9:45 | Open/save a personal copy and model a plain-language explanation |
+| 9:45–10:00 | Draft slides 1–4: project, role, learning and one decision |
+| 10:00–10:10 | Draft slides 5 and 7 using simulation evidence and a planned track sketch |
+| 10:10–10:20 | Draft slides 6 and 8: challenge, growth, pride and next step |
+| 10:20–10:25 | Check all eight slides, label planned tests and save |
+
+By 10:25, each student should have:
+
+- Slide 1: their name and project title.
+- Slide 2: what the project asked them to do and their own role.
+- Slide 3: something they could do before and something they learned through the capstone.
+- Slide 4: one real rule described as what the car noticed, what their code checked, and what it requested.
+- Slide 5: simulation evidence and an initial track sketch labeled planned where appropriate.
+- Slide 6: a genuine challenge from this or last week's work.
+- Slide 7: one existing result, with physical tests still marked **Not tested yet**.
+- Slide 8: one thing they are proud of, a limitation and one next step.
+
+Instructor check: ask to see slide 3 and hear one sentence from slide 4. Help
+students replace terms a parent may not know. A short code excerpt is optional.
+Keep completed student presentations in personal Drive/submission folders.
+
+### 10:35–10:45: Pit Stop Quiz
+
+Open the [offline quiz](../../activities/pit-stop-quiz/index.html). Use the projector or individual browser copies. Scores stay in each browser; there is no shared leaderboard or required team. Allow time to explain each answer.
+
+### 10:45–10:55: plan and set up the track
+
+Prepare tape lengths, labels, a box and measuring tools before class. The
+first setup is deliberately small so it can fit in ten minutes after the break.
+
+Use the [track brief](track-plan.md) to propose individual sketches and select a
+shared first layout. Start with one straight lane and a box, with repeatable
+start and box positions. About 2 m by 0.6 m is a suggested footprint, adjusted
+to room size, measured speed, and USB cable slack. Keep the laptop out of the
+lane. Tape marks reference positions for people; it does not automatically
+trigger stopping or line following.
+
+Guided practice: with the car stopped, measure the sensor-to-box gap manually
+and compare it with the ultrasonic reading. Students predict how moving the box
+changes that input and identify the existing rule that should respond.
+
+Students can contribute individually by sketching, measuring, taping, labeling,
+placing the box, or recording dimensions. Limit the number at the physical build
+area. Others continue their own presentation. Keep the car stopped during building.
+The shared track does not create project teams.
+At this point everyone has already started their slides. Students away from the
+build area continue slides 5–8; contributors capture the agreed track layout
+for slide 5 when they finish their task.
+
+Use the [parent-facing showcase starter](../../showcase/picarx-family-showcase-starter.pptx) in
+PowerPoint or upload a personal copy to Google Slides. Replace prompts with the
+project goal, one decision in plain language with an optional short code excerpt,
+a track sketch, results, one improvement and one limitation. Leave results as
+**Not tested yet** until a test has occurred. Keep simulation and hardware
+results separate and keep completed student copies outside Git.
+The eight-slide file helps students tell parents what they built, learned,
+tested and improved. Connect beginner concepts to their actual experience in
+plain language rather than teaching definitions or presenting coding exercises.
+Keep the family presentation focused on students' learning, while the opening
+twenty-minute review supports their technical understanding.
+
+The first track tests clear movement and stopping before a box. Validate camera
+detection before separate sign tests. Observe a person only while the car is
+stationary with wheels raised and outside the driving lane. Curves, forks and
+custom objects require detection/steering logic that is not supplied merely by
+placing tape or naming an object. Measure actual stopping behavior: the 25 cm
+condition is a code threshold, not a guaranteed physical stop gap.
+
+## Twenty-minute simulation review, beginning on slide 5
+
+Use a prediction, a slow trace, then a changed input. Let students think silently
+before inviting an explanation. No teams or participation game is required.
+Review their completed work without assigning the old notebook again.
+
+| Time | Topic | Check for understanding |
+| --- | --- | --- |
+| 9:20–9:23 | Variables and sensor inputs | Identify the camera text and numeric distance; predict print output |
+| 9:23–9:26 | Conditions and boundaries | Trace 24, exactly 25, and the invalid reading -1 |
+| 9:26–9:30 | Functions, parameters, arguments and return | Identify definition/call and explain what return ends |
+| 9:30–9:33 | Lists and for loops | Trace the ordered readings 80, 24, 25 |
+| 9:33–9:37 | While loops and termination | Trace 3, 2, 1 and name the update that makes the loop finish |
+| 9:37–9:40 | The runner and repeated controller calls | Trace clear, human, clear with fresh inputs on each call |
+
+Slide 10 introduces abstraction: `car.stop()` uses a library interface to control the physical motors while hiding low-level details. Include it within the twenty-minute review.
+
+The slides contain the short examples and questions. Speaker notes contain the
+expected output and common mistakes. The optional runnable companion is
+[review_examples.py](review_examples.py). From the repository root:
+
+```bash
+python projects/december-capstone/lessons/2026-12-05-from-simulation-to-car/review_examples.py
+```
+
+It only prints examples and initializes no hardware. A returned word such as
+`"stop"` is a value, not a motor command. `return` ends one function call; the
+runner can call `control_step` again. Do not add an endless loop inside that
+function. Discuss a while loop with no update but do not run that broken version.
+The existing countdown displays numbers, not elapsed seconds. No `range()` or
+`None` knowledge is needed for this review.
+
+## Optional reference: vocabulary
 
 | Term | Meaning in this project | Why engineers use it |
 | --- | --- | --- |
@@ -93,7 +204,7 @@ beginner to know an unfamiliar function before explaining it.
 Do not add classes, dictionaries, waypoint mathematics, or new packages for
 students to learn. `car` supplies methods, and `memory` may remain unused.
 
-## Worked example and guided practice
+## Optional reference: worked example
 
 Use a grayscale printout or projected text before running hardware. This small
 example handles a battery reading, so it does not give away the full driver:
@@ -169,6 +280,9 @@ to the same `control_step` function. See the hardware workbook guide below.
 Prepare before arrival using the [classroom setup kit](../../picarx-simulator/classroom-setup/README.md)
 and [hardware workbook guide](../../picarx-simulator/HARDWARE-WORKBOOK.md).
 Use USB SSH at `louie@10.12.194.1`; school Wi-Fi only supplies internet.
+The USB connection most recently failed to appear in Windows. Confirm recovery
+before attempting movement. Track construction and the presentation can proceed
+while connection troubleshooting remains separate.
 
 1. Student shows the passed checks, names their next test, and predicts the result.
 2. Instructor extracts the student cell from the submitted `.ipynb` using the
@@ -205,20 +319,47 @@ detector and maneuver have been implemented and tested.
 
 ## While waiting for the car
 
-- Preserve the submitted baseline and design one additional test.
-- Trace the completed for/while helpers and explain termination.
-- Put meaningful names and short comments in the existing function.
-- Record an edge case in the test record and show what changed after a fix.
-- Prepare a 60-second explanation using the presentation prompts below.
+The default task is the student's own family showcase presentation:
+
+- Slide 5: add a simulation screenshot and a track sketch/photo; label what was tested versus planned.
+- Slide 6: describe one genuine challenge, what they tried, and what they learned. Last week's debugging is valid evidence.
+- Slide 7: record an existing simulation result while a physical test remains **Not tested yet**.
+- Slide 8: explain growth, pride, a limitation and a realistic next step.
+
+Immediately after each car appointment, spend about five minutes updating slides
+5 and 7 with the actual observation. If a test prompted a change, update slide 6.
+Read the result aloud in everyday language. Distinguish simulation, sensor
+preview and physical driving, and keep the original submitted controller.
+Students who finish early may design one additional test or improve wording and
+visuals. Hardware preparation should not consume the whole class's writing time.
 
 ## Review, presentation, and submission
 
-At 12:30, rehearse with a nearby student without changing into project teams.
-Each listener asks what the input was and what evidence supports the claim.
-Use this sequence: problem and user, one rule, one test result, one improvement,
-one limitation. Do not announce a showcase date that has not been confirmed.
+### 12:35–12:40: finish the presentation draft
 
-Submit the completed notebook, a [test record](test-record.md), and a short
+Everyone checks that all eight slides use their own words, prompts have been
+replaced, and at least one useful image/diagram and one specific result appear.
+Leave unfinished tests explicitly labeled. Put longer speaking reminders in the
+notes. The final student adds their observation during this block.
+Use **planned** or **not tested yet** when hardware was unavailable.
+
+### 12:40–12:55: rehearse for parents
+
+Rehearse individually with a nearby listener without creating project teams.
+Allow about two minutes per presentation, then switch. The listener acts as a
+family member with no programming background and answers:
+
+1. What did this student build or work on?
+2. What new skill or understanding did they gain?
+3. What did their test actually show?
+
+If an answer is unclear, the presenter changes one sentence or visual. Keep
+technical definitions out of the presentation unless needed to explain a real
+experience. Do not announce an unconfirmed showcase date or final speaking time.
+
+### 12:55–1:00: save and submit
+
+Submit the presentation draft, completed model, a [test record](test-record.md), and a short
 reflection. Functionality and testing outweigh style. Use this lesson's feedback
 checklist without silently changing the existing official capstone rubric:
 
@@ -227,6 +368,7 @@ checklist without silently changing the existing official capstone rubric:
 - Explanation: traces a real input through the function and explains a loop.
 - Organization: readable names, appropriate helpers, and useful comments.
 - Evidence: prediction, actual result, one revision, and an honest limitation.
+- Communication: a parent can understand the student's role, learning and evidence without reading the whole program.
 
 Exit ticket: What does `return` stop? What keeps your `while` loop from running
 forever? What did the physical input teach you that the animation did not?
