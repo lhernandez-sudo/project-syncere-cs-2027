@@ -58,6 +58,16 @@ class CameraScanner:
         self.camera_kind = None
         self.last_detections: list[Detection] = []
         self.last_seconds = 0.0
+        self.warmed_up = False
+        self.stream_reader = None
+
+    def warm_up(self) -> None:
+        """Initialize inference before opening the camera or timing live scans."""
+        if not self.warmed_up:
+            import numpy as np
+            self.detect_frame(np.zeros((self.image_size, self.image_size, 3), dtype=np.uint8))
+            self.last_detections = []
+            self.warmed_up = True
 
     def detect_frame(self, frame) -> list[Detection]:
         """Return person/stop-sign boxes from a uint8 BGR image."""
@@ -99,6 +109,7 @@ class CameraScanner:
         """Open a Raspberry Pi CSI camera or an OpenCV USB camera."""
         if self.camera is not None:
             raise RuntimeError("Camera is already open.")
+        self.warm_up()
         if kind == "picamera2":
             from picamera2 import Picamera2
 
@@ -117,7 +128,13 @@ class CameraScanner:
 
             if kind == "stream" and not stream_url:
                 raise ValueError("Supply a camera stream URL.")
-            camera = cv2.VideoCapture(stream_url if kind == "stream" else index)
+            if kind == "stream":
+                camera = cv2.VideoCapture(stream_url, cv2.CAP_FFMPEG, [
+                    cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000,
+                    cv2.CAP_PROP_READ_TIMEOUT_MSEC, 2000,
+                ])
+            else:
+                camera = cv2.VideoCapture(index)
             if not camera.isOpened():
                 camera.release()
                 raise RuntimeError("Could not open camera stream." if kind == "stream"
@@ -130,12 +147,17 @@ class CameraScanner:
             raise ValueError("Camera kind must be picamera2, usb or stream.")
         self.camera = camera
         self.camera_kind = kind
+        if kind == "stream":
+            from latest_camera_frame import LatestCameraFrame
+            self.stream_reader = LatestCameraFrame(camera)
 
     def read_frame(self):
         if self.camera is None:
             raise RuntimeError("Open the camera before scanning.")
         if self.camera_kind == "picamera2":
             return self.camera.capture_array("main")
+        if self.camera_kind == "stream":
+            return self.stream_reader.read()
         success, frame = self.camera.read()
         if not success:
             raise RuntimeError("USB camera failed to return a frame.")
@@ -162,6 +184,9 @@ class CameraScanner:
                         self.camera.stop()
                     finally:
                         self.camera.close()
+                elif self.camera_kind == "stream":
+                    self.stream_reader.close()
+                    self.stream_reader = None
                 else:
                     self.camera.release()
             finally:

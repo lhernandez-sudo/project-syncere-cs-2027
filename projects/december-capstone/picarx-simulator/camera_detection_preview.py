@@ -33,7 +33,7 @@ async function refresh(){
   document.getElementById('status').textContent=JSON.stringify(state,null,2);
  }catch(error){document.getElementById('view').removeAttribute('src');
  document.getElementById('status').textContent='Camera unavailable: '+error.message;}
- setTimeout(refresh,300);
+ setTimeout(refresh,80);
 }refresh();</script>'''
 
 

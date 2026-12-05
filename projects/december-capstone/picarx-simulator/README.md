@@ -389,6 +389,13 @@ benchmark. `--image-size 320` was faster (about 0.25 seconds) but missed the sma
 sign in some observed frames. Use `--image-size 640` for smaller signs and
 expect slower detection. The hardware scanner's default remains 640 pixels.
 
+The scanner warms up inference before opening the camera, so model initialization
+is outside live scan timing. OpenCV stream input is continuously drained by a
+single reader that retains only the newest decoded frame; detection skips older
+frames instead of building a queue. Stream open/read timeouts report failures
+instead of silently reusing an old frame. This limits local buffering, but cannot
+measure or remove latency already introduced by the upstream camera server.
+
 Open **http://PI-IP-ADDRESS:9001/** on the laptop, using the Pi's current SSH IP.
 The preview draws OpenCV bounding boxes, confidence scores and the `scan()` label.
 YOLO recognizes people and stop signs; Picamera2 captures the CSI camera, while
