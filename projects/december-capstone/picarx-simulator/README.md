@@ -381,6 +381,14 @@ frames through OpenCV instead of opening the CSI camera a second time:
 This reads the Pi's own `http://127.0.0.1:9000/mjpg` stream. For a different
 camera stream use `--stream-url URL`. The CSI camera remains owned by Vilib.
 
+The viewer defaults to a 416-pixel detection input and two CPU threads. On the
+classroom Pi 4 this reduced a warmed-up scan from about 1.06 seconds at 640
+pixels to 0.37 seconds, with a physical stop sign detected in the test view.
+These are individual observed timings, not a guaranteed frame rate or accuracy
+benchmark. `--image-size 320` was faster (about 0.25 seconds) but missed the small
+sign in some observed frames. Use `--image-size 640` for smaller signs and
+expect slower detection. The hardware scanner's default remains 640 pixels.
+
 Open **http://PI-IP-ADDRESS:9001/** on the laptop, using the Pi's current SSH IP.
 The preview draws OpenCV bounding boxes, confidence scores and the `scan()` label.
 YOLO recognizes people and stop signs; Picamera2 captures the CSI camera, while
