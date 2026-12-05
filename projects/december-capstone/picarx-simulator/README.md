@@ -354,6 +354,40 @@ Detector API and camera color-order references:
 https://docs.ultralytics.com/modes/predict/
 https://github.com/raspberrypi/picamera2/blob/main/picamera2/request.py
 
+## Live object-detection camera preview
+
+Stop the Vilib preview with **Ctrl+C** first so it releases the CSI camera.
+From the repository root on the Pi:
+
+```bash
+cd projects/december-capstone/picarx-simulator
+python3 setup_camera.py
+.camera-venv/bin/python camera_detection_preview.py --host 0.0.0.0
+```
+
+If Picamera2 is missing, install the OS packages with
+`sudo apt install python3-picamera2 python3-venv` before setup. The first setup
+needs internet to install dependencies and download the detection model.
+Subsequent runs only need the last command. Use the virtual environment Python,
+not `sudo python3`, to access its installed detector packages.
+
+Open **http://PI-IP-ADDRESS:9001/** on the laptop, using the Pi's current SSH IP.
+The preview draws OpenCV bounding boxes, confidence scores and the `scan()` label.
+YOLO recognizes people and stop signs; Picamera2 captures the CSI camera, while
+OpenCV annotates and JPEG-encodes the frames. The preview uses the same detector
+and label-selection methods as the hardware runner and issues no motor commands.
+It does not recognize arbitrary custom notebook objects or boxes. Boxes still
+use the ultrasonic sensor in the hardware controller. A `clear` result only
+means no qualifying person/sign was detected. Check printed signs, camera angle,
+lighting and actual inference speed on the Pi before using detection for driving.
+This camera-only viewer displays slow inference; it does not relax the hardware
+runner's scan timeout. Failed/stale frames are hidden with an error message.
+
+For a preview accessible only from your laptop, leave off `--host` and open a
+second laptop terminal with `ssh -L 9001:127.0.0.1:9001 louie@PI-IP-ADDRESS`,
+then view **http://localhost:9001/**. Binding `0.0.0.0` instead permits other
+reachable devices on that network to view the camera; there is no login.
+
 ## Student showcase slides
 
 ### [Make your own copy of the showcase starter in Google Drive](https://docs.google.com/presentation/d/1MAte4igRDstMI_T6hsFIMd4O07IzHH-m/copy)
