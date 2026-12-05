@@ -17,7 +17,7 @@ import time
 class Observation:
     human: bool
     stop_sign: bool
-    distance_cm: float
+    distance_cm: float | None
     road: tuple[bool, bool, bool] | None  # None: explicit straight-only test.
 
 
@@ -32,7 +32,7 @@ class TrafficRules:
     """Separate traffic decisions from cameras, electrical signals and motors."""
 
     def __init__(self, *, speed: int = 15, stop_cm: float = 30,
-                 stop_seconds: float = 3, clear_seconds: float = 1):
+                 stop_seconds: float = 3, clear_seconds: float = 1, camera_only: bool = False):
         if not 1 <= speed <= 25 or not 20 <= stop_cm <= 100:
             raise ValueError('Use speed 1–25 and obstacle gap 20–100 cm.')
         if not math.isfinite(stop_seconds) or stop_seconds < 3:
@@ -41,6 +41,7 @@ class TrafficRules:
             raise ValueError('Use at least half a second of clear camera observations.')
         self.speed, self.stop_cm = speed, stop_cm
         self.stop_seconds, self.clear_seconds = stop_seconds, clear_seconds
+        self.camera_only = camera_only
         self.last_human = float('-inf')
         self.sign_started = None
         self.sign_served = False
@@ -69,9 +70,10 @@ class TrafficRules:
         # Human protection always overrides proceeding after a completed stop.
         if now - self.last_human < self.clear_seconds:
             return Decision(0, 0, 'Yield: person visible or clear-view hold active')
-        if not math.isfinite(observation.distance_cm) or observation.distance_cm <= 0:
+        if not self.camera_only and (observation.distance_cm is None
+                or not math.isfinite(observation.distance_cm) or observation.distance_cm <= 0):
             return Decision(0, 0, 'Stop: ultrasonic reading invalid')
-        if observation.distance_cm < self.stop_cm:
+        if not self.camera_only and observation.distance_cm < self.stop_cm:
             return Decision(0, 0, 'Stop: obstacle too close; do not steer around blindly')
         if self.sign_started is not None and not self.sign_served:
             if now - self.sign_started < self.stop_seconds:
@@ -166,6 +168,8 @@ def main():
     parser.add_argument('--calibrate', action='store_true')
     parser.add_argument('--straight-only', action='store_true',
                         help='Skip floor calibration and steering; camera/ultrasonic stops remain active')
+    parser.add_argument('--camera-only', action='store_true',
+                        help='Explicit short straight-ahead test without ultrasonic or floor sensing')
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--seconds', type=float, default=30)
     parser.add_argument('--speed', type=int, default=15)
@@ -182,7 +186,15 @@ def main():
         parser.error('Motor pulses must be greater than zero and at most 0.1 seconds.')
     if args.calibrate and args.drive:
         parser.error('Calibrate with the car stopped; omit --drive.')
-    rules = TrafficRules(speed=args.speed, stop_cm=args.stop_cm, stop_seconds=args.stop_seconds)
+    if args.calibrate and args.camera_only:
+        parser.error('Camera-only mode does not calibrate floor sensors.')
+    if args.camera_only:
+        args.straight_only = True
+        args.speed = min(args.speed, 10)
+        args.seconds = min(args.seconds, 15)
+        args.pulse = min(args.pulse, 0.05)
+    rules = TrafficRules(speed=args.speed, stop_cm=args.stop_cm, stop_seconds=args.stop_seconds,
+                         camera_only=args.camera_only)
     calibration = None
     if not args.calibrate and not args.straight_only:
         if not args.calibration.exists():
@@ -205,11 +217,14 @@ def main():
         print('DRIVE: short supervised pulses' if args.drive else 'PREVIEW: motors stay stopped', flush=True)
         if args.straight_only:
             print('STRAIGHT ONLY: no road tracking or floor-edge detection.', flush=True)
+        if args.camera_only:
+            print('CAMERA ONLY: ultrasonic disabled; only people and stop signs are recognized. '
+                  'Clear floor lane and direct supervision required. Maximum 15 seconds, speed 10.', flush=True)
         deadline = time.monotonic() + args.seconds
         while time.monotonic() < deadline:
             car.stop()  # No movement while capture or inference could block.
             label = scanner.scan()
-            distance = read_distance(car)
+            distance = None if args.camera_only else read_distance(car)
             road = (road_status(car.get_grayscale_data(), calibration)
                     if calibration is not None else None)
             # Preserve simultaneous sign detection even when a human has priority.
@@ -220,11 +235,11 @@ def main():
             human_seen = label == 'human' or any(d.label == 'human' for d in scanner.last_detections)
             observation = Observation(human_seen, sign_seen, distance, road)
             decision = rules.decide(observation, time.monotonic())
-            print(f'camera={label!r} sign={sign_seen} distance={distance:.1f}cm '
+            print(f'camera={label!r} sign={sign_seen} distance={distance!r}cm '
                   f'road={road} -> speed={decision.speed}, steer={decision.angle}: {decision.reason}', flush=True)
             # Refresh non-camera inputs before every movement pulse.
             if decision.speed and args.drive:
-                if read_distance(car) < rules.stop_cm or (calibration is not None
+                if (not args.camera_only and read_distance(car) < rules.stop_cm) or (calibration is not None
                         and road_status(car.get_grayscale_data(), calibration) != road):
                     car.stop()
                     continue

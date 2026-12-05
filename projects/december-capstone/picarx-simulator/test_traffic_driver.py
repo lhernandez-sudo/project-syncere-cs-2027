@@ -12,6 +12,15 @@ def scene(*, human=False, sign=False, distance=80, road=(True, True, True)):
 
 
 class TrafficTests(unittest.TestCase):
+    def test_camera_only_is_explicit_and_preserves_person_and_sign_stops(self):
+        self.assertEqual(TrafficRules().decide(scene(distance=None, road=None), 0).speed, 0)
+        rules = TrafficRules(camera_only=True, speed=10)
+        self.assertEqual(rules.decide(scene(distance=None, road=None), 0).speed, 10)
+        self.assertEqual(rules.decide(scene(human=True, distance=None, road=None), 1).speed, 0)
+        self.assertEqual(rules.decide(scene(sign=True, distance=None, road=None), 3).speed, 0)
+        self.assertEqual(rules.decide(scene(sign=True, distance=None, road=None), 5.9).speed, 0)
+        self.assertEqual(rules.decide(scene(sign=True, distance=None, road=None), 6).speed, 10)
+
     def test_straight_only_keeps_hazard_rules_without_claiming_road_tracking(self):
         self.assertEqual(TrafficRules().decide(scene(road=None), 0).angle, 0)
         self.assertGreater(TrafficRules().decide(scene(road=None), 0).speed, 0)

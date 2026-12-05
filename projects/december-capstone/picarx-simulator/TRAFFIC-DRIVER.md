@@ -47,6 +47,21 @@ it does not establish compliance with public-road traffic laws.
 
 ## On the Pi
 
+### Temporary camera-only test
+
+If the ultrasonic sensor is unavailable, this explicitly requested demonstration
+mode skips both distance and floor sensing:
+
+```bash
+.camera-venv/bin/python traffic_driver.py --camera-only --drive --seconds 10 --speed 10
+```
+
+It moves straight in pulses, yields for people and waits at stop signs. It does
+not avoid generic boxes or track the paper road. Runs are capped at 15 seconds,
+speed 10 and 0.05-second motor pulses. Clear a level floor lane and remain at the
+power switch; camera misses are still possible. Omit `--drive` for a stopped
+preview. Normal mode still stops on missing/invalid ultrasonic readings.
+
 Stop any camera preview first with **Ctrl+C**; only one process can own the CSI
 camera. From the repository root:
 
