@@ -12,6 +12,14 @@ def scene(*, human=False, sign=False, distance=80, road=(True, True, True)):
 
 
 class TrafficTests(unittest.TestCase):
+    def test_straight_only_keeps_hazard_rules_without_claiming_road_tracking(self):
+        self.assertEqual(TrafficRules().decide(scene(road=None), 0).angle, 0)
+        self.assertGreater(TrafficRules().decide(scene(road=None), 0).speed, 0)
+        self.assertEqual(TrafficRules().decide(scene(human=True, road=None), 0).speed, 0)
+        self.assertEqual(TrafficRules().decide(scene(sign=True, road=None), 0).speed, 0)
+        self.assertEqual(TrafficRules().decide(scene(distance=-1, road=None), 0).speed, 0)
+        self.assertEqual(TrafficRules().decide(scene(distance=20, road=None), 0).speed, 0)
+
     def test_person_stops_and_clear_view_must_persist(self):
         rules = TrafficRules()
         self.assertEqual(rules.decide(scene(human=True), 0).speed, 0)

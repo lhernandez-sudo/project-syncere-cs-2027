@@ -62,6 +62,14 @@ so the camera model packages remain available.
 
 ### 1. Calibrate, with motors stopped
 
+For a short straight-ahead demonstration without calibration, use
+`.camera-venv/bin/python traffic_driver.py --straight-only --drive --seconds 15 --speed 12`.
+People, stop-sign waits and ultrasonic stops remain active. This mode has no
+road steering, floor sensing or edge detection. Use only on an open, level floor
+under direct supervision, with a clear lane and someone at the power switch.
+Omit `--drive` to preview it stopped first. Calibration is still required for
+the printed-road following mode below.
+
 ```bash
 .camera-venv/bin/python traffic_driver.py --calibrate
 ```

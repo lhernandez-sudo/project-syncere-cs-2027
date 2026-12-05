@@ -18,7 +18,7 @@ class Observation:
     human: bool
     stop_sign: bool
     distance_cm: float
-    road: tuple[bool, bool, bool]  # Left, center, right sensor over road surface.
+    road: tuple[bool, bool, bool] | None  # None: explicit straight-only test.
 
 
 @dataclass(frozen=True)
@@ -79,6 +79,8 @@ class TrafficRules:
             self.sign_served = True
             self.motion_after_sign = 0
 
+        if observation.road is None:
+            return Decision(self.speed, 0, 'Straight-only test: road guidance disabled')
         left, center, right = observation.road
         if not any(observation.road):
             return Decision(0, 0, 'Stop: printed road lost')
@@ -162,6 +164,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--drive', action='store_true')
     parser.add_argument('--calibrate', action='store_true')
+    parser.add_argument('--straight-only', action='store_true',
+                        help='Skip floor calibration and steering; camera/ultrasonic stops remain active')
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--seconds', type=float, default=30)
     parser.add_argument('--speed', type=int, default=15)
@@ -180,7 +184,7 @@ def main():
         parser.error('Calibrate with the car stopped; omit --drive.')
     rules = TrafficRules(speed=args.speed, stop_cm=args.stop_cm, stop_seconds=args.stop_seconds)
     calibration = None
-    if not args.calibrate:
+    if not args.calibrate and not args.straight_only:
         if not args.calibration.exists():
             parser.error('Calibrate this printed road first with --calibrate.')
         calibration = validate_calibration(json.loads(args.calibration.read_text(encoding='utf-8')))
@@ -199,13 +203,15 @@ def main():
         scanner = CameraScanner(args.model, image_size=args.image_size)
         scanner.open_camera('picamera2')
         print('DRIVE: short supervised pulses' if args.drive else 'PREVIEW: motors stay stopped', flush=True)
+        if args.straight_only:
+            print('STRAIGHT ONLY: no road tracking or floor-edge detection.', flush=True)
         deadline = time.monotonic() + args.seconds
         while time.monotonic() < deadline:
             car.stop()  # No movement while capture or inference could block.
             label = scanner.scan()
             distance = read_distance(car)
-            grayscale = car.get_grayscale_data()
-            road = road_status(grayscale, calibration)
+            road = (road_status(car.get_grayscale_data(), calibration)
+                    if calibration is not None else None)
             # Preserve simultaneous sign detection even when a human has priority.
             sign_seen = label == 'stop sign' or any(
                 d.label == 'stop sign' and (d.box[2] - d.box[0]) * (d.box[3] - d.box[1])
@@ -218,7 +224,8 @@ def main():
                   f'road={road} -> speed={decision.speed}, steer={decision.angle}: {decision.reason}', flush=True)
             # Refresh non-camera inputs before every movement pulse.
             if decision.speed and args.drive:
-                if read_distance(car) < rules.stop_cm or road_status(car.get_grayscale_data(), calibration) != road:
+                if read_distance(car) < rules.stop_cm or (calibration is not None
+                        and road_status(car.get_grayscale_data(), calibration) != road):
                     car.stop()
                     continue
             if time.monotonic() + args.pulse >= deadline:
