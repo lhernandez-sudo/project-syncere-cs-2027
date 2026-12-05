@@ -90,7 +90,8 @@ class CameraScanner:
             return "stop sign"
         return "clear"
 
-    def open_camera(self, kind: str = "picamera2", index: int = 0) -> None:
+    def open_camera(self, kind: str = "picamera2", index: int = 0,
+                    stream_url: str | None = None) -> None:
         """Open a Raspberry Pi CSI camera or an OpenCV USB camera."""
         if self.camera is not None:
             raise RuntimeError("Camera is already open.")
@@ -107,18 +108,22 @@ class CameraScanner:
             except Exception:
                 camera.close()
                 raise
-        elif kind == "usb":
+        elif kind in ("usb", "stream"):
             import cv2
 
-            camera = cv2.VideoCapture(index)
+            if kind == "stream" and not stream_url:
+                raise ValueError("Supply a camera stream URL.")
+            camera = cv2.VideoCapture(stream_url if kind == "stream" else index)
             if not camera.isOpened():
                 camera.release()
-                raise RuntimeError(f"Could not open USB camera {index}.")
-            camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-            camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                raise RuntimeError("Could not open camera stream." if kind == "stream"
+                                   else f"Could not open USB camera {index}.")
+            if kind == "usb":
+                camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
             camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         else:
-            raise ValueError("Camera kind must be picamera2 or usb.")
+            raise ValueError("Camera kind must be picamera2, usb or stream.")
         self.camera = camera
         self.camera_kind = kind
 

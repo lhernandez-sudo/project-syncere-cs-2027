@@ -88,11 +88,12 @@ def annotate_frame(frame, detections, label: str, seconds: float):
     return image
 
 
-def capture(scanner, state: PreviewState, stop: threading.Event, kind: str, index: int):
+def capture(scanner, state: PreviewState, stop: threading.Event, kind: str, index: int,
+            stream_url: str | None = None):
     import cv2
 
     try:
-        scanner.open_camera(kind, index)
+        scanner.open_camera(kind, index, stream_url)
         while not stop.is_set():
             started = time.monotonic()
             frame = scanner.read_frame()
@@ -145,7 +146,8 @@ def handler_for(state):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--camera', choices=['picamera2', 'usb'], default='picamera2')
+    parser.add_argument('--camera', choices=['picamera2', 'usb', 'stream'], default='picamera2')
+    parser.add_argument('--stream-url', default='http://127.0.0.1:9000/mjpg')
     parser.add_argument('--camera-index', type=int, default=0)
     parser.add_argument('--model', default=str(Path(__file__).with_name('yolo11n.pt')))
     parser.add_argument('--confidence', type=float, default=0.45)
@@ -156,7 +158,7 @@ def main():
     state, stop = PreviewState(), threading.Event()
     server = ThreadingHTTPServer((args.host, args.port), handler_for(state))
     server.daemon_threads = True
-    worker = threading.Thread(target=capture, args=(scanner, state, stop, args.camera, args.camera_index), daemon=True)
+    worker = threading.Thread(target=capture, args=(scanner, state, stop, args.camera, args.camera_index, args.stream_url), daemon=True)
     worker.start()
     print(f"Open http://PI-IP-ADDRESS:{args.port}/ (or localhost with SSH forwarding). Ctrl+C stops preview.", flush=True)
     try:

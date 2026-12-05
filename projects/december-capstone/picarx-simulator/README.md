@@ -371,6 +371,16 @@ needs internet to install dependencies and download the detection model.
 Subsequent runs only need the last command. Use the virtual environment Python,
 not `sudo python3`, to access its installed detector packages.
 
+If the existing Vilib preview is already running, keep it open and read its
+frames through OpenCV instead of opening the CSI camera a second time:
+
+```bash
+.camera-venv/bin/python camera_detection_preview.py --camera stream --host 0.0.0.0
+```
+
+This reads the Pi's own `http://127.0.0.1:9000/mjpg` stream. For a different
+camera stream use `--stream-url URL`. The CSI camera remains owned by Vilib.
+
 Open **http://PI-IP-ADDRESS:9001/** on the laptop, using the Pi's current SSH IP.
 The preview draws OpenCV bounding boxes, confidence scores and the `scan()` label.
 YOLO recognizes people and stop signs; Picamera2 captures the CSI camera, while
