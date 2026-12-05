@@ -356,6 +356,10 @@ https://github.com/raspberrypi/picamera2/blob/main/picamera2/request.py
 
 ## Live object-detection camera preview
 
+For the physical paper-road controller (people, stop-sign waits, ultrasonic
+obstacles and grayscale steering), see [Traffic driver](TRAFFIC-DRIVER.md).
+It starts in a stopped preview mode and requires course calibration before driving.
+
 **Students:** double-click [open-picarx-camera.bat](../../../open-picarx-camera.bat)
 in the project root. Enter the Pi's current IP address to open its running live
 detection feed in your browser. This launcher does not start the server or
