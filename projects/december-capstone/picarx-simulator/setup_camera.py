@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+import platform
 import subprocess
 import sys
 import venv
@@ -18,6 +19,13 @@ def main() -> None:
     # Include Raspberry Pi OS's system-installed Picamera2 and robot_hat.
     venv.EnvBuilder(with_pip=True, system_site_packages=True).create(environment)
     python = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    # Generic ARM Linux wheels can include large CUDA dependencies. A Raspberry
+    # Pi has no NVIDIA GPU, so select PyTorch's official CPU wheel index first.
+    if platform.system() == "Linux" and platform.machine().lower() in ("aarch64", "arm64"):
+        subprocess.run(
+            [str(python), "-m", "pip", "install", "torch", "torchvision",
+             "--index-url", "https://download.pytorch.org/whl/cpu"], check=True,
+        )
     subprocess.run([str(python), "-m", "pip", "install", "-r",
                     str(HERE / "requirements-camera.txt")], check=True)
     subprocess.run(
