@@ -2,7 +2,18 @@
 
 Build a useful Python program that addresses a clearly defined problem for a real or realistic user.
 
+## Physical PiCar-X classroom setup
+
+Use the [classroom connection kit](picarx-simulator/classroom-setup/README.md)
+for the tested USB SSH connection, joining school Wi-Fi, camera preview, and
+transferring a student workbook. USB access works independently of school Wi-Fi.
+
 ## Current lesson: guided PiCar-X driving lab
+
+**December 5 continuation:** [From simulation to the real car](lessons/2026-12-05-from-simulation-to-car/README.md)
+runs 9:00 AM–1:00 PM with individual notebook work, beginner review, and 18
+supervised hardware appointments. It reuses the existing Colab workbook and
+includes a test record and showcase rehearsal.
 
 The three-hour lab uses a beginner notebook with one student code cell,
 nine comment checkpoints, and a debug cell with an animated replay. Students

@@ -32,6 +32,17 @@ def control_step(car: CoursePicarx, memory: dict[str, object]) -> None:
 
 ## Start here
 
+### Transfer a completed workbook to the physical car
+
+See [Run your student workbook on the PiCar-X](HARDWARE-WORKBOOK.md).
+The new `run_workbook.py` loads the single student code cell from a downloaded
+`.ipynb`, preserves its helpers/settings, and supplies real camera/ultrasonic
+readings through a subclass of the installed SunFounder class. Preview is the
+default; a short supervised motor test requires `--drive`. This path adds no
+student solution and does not execute the notebook's mock/replay cells.
+The guide explains the differences between the guided animation and physical
+driving, including custom-object detection and stop-sign departure.
+
 The [guided driving teaching deck](../slides/picarx-guided-driving-lab-student.pptx)
 follows a 10:00 AM–1:00 PM lab, including arrival, both breaks, notebook setup,
 nine checkpoints, loop practice, replay debugging, and individual submission.
