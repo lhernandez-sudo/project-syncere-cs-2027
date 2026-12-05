@@ -353,3 +353,15 @@ not establish that a crossing is clear. Boxes still use ultrasonic readings.
 Detector API and camera color-order references:
 https://docs.ultralytics.com/modes/predict/
 https://github.com/raspberrypi/picamera2/blob/main/picamera2/request.py
+
+## Student showcase slides
+
+### [Make your own copy of the showcase starter in Google Drive](https://docs.google.com/presentation/d/1MAte4igRDstMI_T6hsFIMd4O07IzHH-m/copy)
+
+Sign in to your Google account, open the link, and choose **Make a copy**.
+Rename your copy with your name. Explain what you built, what you learned,
+one challenge, and what your tests showed. Edit your own copy for the family
+showcase and label simulation results separately from real-car results.
+
+If Google says you need access, ask the instructor to enable viewing for your
+account on the original template.
