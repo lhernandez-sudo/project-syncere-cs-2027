@@ -29,6 +29,7 @@ class CameraScanner:
         self, model: str = "yolo11n.pt", *, confidence: float = 0.45,
         person_hold: float = 0.8, sign_hold: float = 0.4,
         minimum_sign_area: float = 0.005, max_scan_seconds: float = 2.0,
+        image_size: int = 640,
     ) -> None:
         if not 0 < confidence <= 1 or not 0 <= minimum_sign_area <= 1:
             raise ValueError("Confidence and minimum sign area must be between 0 and 1.")
@@ -37,6 +38,9 @@ class CameraScanner:
             raise ValueError("Hold durations must be nonnegative and scan timeout positive.")
         from ultralytics import YOLO
 
+        if not isinstance(image_size, int) or image_size < 160 or image_size % 32:
+            raise ValueError("Image size must be a multiple of 32 and at least 160.")
+        self.image_size = image_size
         self.model = YOLO(model)
         names = self.model.names
         self.classes = [index for index, name in names.items()
@@ -60,7 +64,7 @@ class CameraScanner:
         if frame is None or len(frame.shape) != 3 or frame.shape[2] != 3:
             raise RuntimeError("Camera returned an invalid BGR image.")
         result = self.model.predict(
-            frame, imgsz=640, conf=self.confidence, classes=self.classes,
+            frame, imgsz=self.image_size, conf=self.confidence, classes=self.classes,
             device="cpu", verbose=False,
         )[0]
         boxes = result.boxes

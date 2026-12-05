@@ -151,10 +151,17 @@ def main():
     parser.add_argument('--camera-index', type=int, default=0)
     parser.add_argument('--model', default=str(Path(__file__).with_name('yolo11n.pt')))
     parser.add_argument('--confidence', type=float, default=0.45)
+    parser.add_argument('--image-size', type=int, default=320,
+                        help='Detection resolution; 320 is faster, 640 helps small signs')
+    parser.add_argument('--threads', type=int, default=2, help='CPU inference threads')
     parser.add_argument('--host', default='127.0.0.1', help='Use 0.0.0.0 to allow LAN viewers')
     parser.add_argument('--port', type=int, default=9001)
     args = parser.parse_args()
-    scanner = CameraScanner(args.model, confidence=args.confidence)
+    if args.threads < 1:
+        parser.error('--threads must be positive')
+    import torch
+    torch.set_num_threads(args.threads)
+    scanner = CameraScanner(args.model, confidence=args.confidence, image_size=args.image_size)
     state, stop = PreviewState(), threading.Event()
     server = ThreadingHTTPServer((args.host, args.port), handler_for(state))
     server.daemon_threads = True
