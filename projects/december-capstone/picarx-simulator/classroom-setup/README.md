@@ -1,5 +1,38 @@
 # PiCar-X classroom connection kit
 
+## Hardware checks before the road demo
+
+From `~/project-syncere-cs-2027/projects/december-capstone/picarx-simulator`
+on the Pi, use the camera environment interpreter:
+
+```bash
+.camera-venv/bin/python hardware_check.py power
+.camera-venv/bin/python hardware_check.py sensors --seconds 15
+.camera-venv/bin/python hardware_check.py motors --wheels-raised
+.camera-venv/bin/python hardware_check.py servos --wheels-raised
+.camera-venv/bin/python hardware_check.py camera
+.camera-venv/bin/python hardware_check.py speaker
+```
+
+Run sections one at a time with the car supported and all wheels clear. The
+motor section pulses each rear motor both ways, then both together. The servo
+section moves steering, camera pan and tilt through small angles and back to
+center. Stop immediately if anything binds. Commands stop the drive motors on
+exit, including interruptions. Initialization itself can center servos.
+
+Observe and report actual motion, direction, centering and sound; a successful
+Python call alone does not establish that a physical device works. During the
+sensor test, compare ultrasonic readings against a flat target at measured
+distances and move contrasting paper under EACH grayscale channel. Invalid
+ultrasonic values such as -1/-2 fail the check. Pi power flags do not measure
+the HAT battery charge; inspect its battery indicators and repeat power checks
+after motor tests. The camera test saves a still image; use the live detection
+viewer separately to test recognition. Stop other camera processes first.
+
+Reports and the camera image are saved under `~/picarx-checks/` outside Git.
+Road following still requires actual printed-road calibration and a slow
+supervised floor test after the hardware checks.
+
 Use this folder to reconnect the car at school without depending on the home
 Wi-Fi network. This is instructor setup material, not a student answer key.
 
