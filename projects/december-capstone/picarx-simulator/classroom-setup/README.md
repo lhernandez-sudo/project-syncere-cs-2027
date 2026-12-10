@@ -1,5 +1,47 @@
 # PiCar-X classroom connection kit
 
+## Recognizing the handmade classroom stop sign
+
+The shared `CameraScanner` can supplement YOLO with ORB feature matching and
+RANSAC geometry against a deliberately cropped reference photo. This feeds
+the same stop-sign label into guided course, free course, the automatic trials
+and camera preview. Normal three-second sign handling and person yielding
+remain active. Device pins and the startup camera angle are unchanged.
+
+First stop the service and capture 40 photos over about 20 seconds:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python capture_stop_sign.py
+```
+
+Keep the whole sign face in view, ideally varying distance and angle slightly.
+This script does not initialize the car or change servo positions. Images and
+a labeled contact sheet are saved under `/home/louie/picarx-sign-photos/` outside
+Git. Capturing alone does NOT activate a reference. Inspect a clear image and
+choose pixel bounds that include only the sign face, not its post/background.
+Install that crop with:
+
+```bash
+sudo ./.camera-venv/bin/python capture_stop_sign.py \
+  --install-reference /path/to/sign-00.jpg --roi LEFT TOP RIGHT BOTTOM
+```
+
+Replace the filename and four bounds with values from the actual image; they
+are not example coordinates to copy blindly. The installer checks reference
+features before replacing `/home/louie/.local/share/sparky/stop-sign/reference.jpg`.
+Restart the camera preview and verify `stop sign custom reference` appears
+from approach distances and several angles; also test scenes without the sign.
+Then restart Sparky. Missing references leave YOLO active as before.
+
+The matcher requires at least 15 inlier matches, spatial coverage and a valid
+projected quadrilateral. It compares visual features rather than training a
+new neural model or learning a generic octagon class. Poor lighting, a blurry
+crop, severe angles or a featureless sign can still prevent recognition.
+The displayed reference label is not a calibrated probability. Tests use
+synthetic images; physical sign accuracy and added inference latency need
+on-Pi verification. `SPARKY_SIGN_REFERENCE` can select another local reference.
+
 ## Smooth rear-wheel motion
 
 Sparky and the automatic floor trials now use `continuous_drive.py` rather than

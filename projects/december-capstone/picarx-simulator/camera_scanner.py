@@ -20,6 +20,7 @@ class Detection:
     confidence: float
     # Normalized image coordinates, from 0 to 1.
     box: tuple[float, float, float, float]
+    source: str = 'yolo'
 
 
 class CameraScanner:
@@ -60,6 +61,9 @@ class CameraScanner:
         self.last_seconds = 0.0
         self.warmed_up = False
         self.stream_reader = None
+        from handmade_stop_sign import HandmadeStopSign
+        self.handmade_sign = HandmadeStopSign()
+        print(f'Handmade stop sign reference: {self.handmade_sign.path if self.handmade_sign.enabled else "not installed"}', flush=True)
 
     def warm_up(self) -> None:
         """Initialize inference before opening the camera or timing live scans."""
@@ -85,6 +89,9 @@ class CameraScanner:
             name = self.model.names[int(class_id)]
             label: ScanLabel = "human" if name == "person" else "stop sign"
             detections.append(Detection(label, confidence, tuple(box)))
+        custom_box = self.handmade_sign.detect(frame)
+        if custom_box is not None:
+            detections.append(Detection('stop sign', self.handmade_sign.last_score, custom_box, 'reference'))
         self.last_detections = detections
         return detections
 

@@ -80,7 +80,8 @@ def annotate_frame(frame, detections, label: str, seconds: float):
         x2, y2 = int(max(0, min(1, right)) * (width - 1)), int(max(0, min(1, bottom)) * (height - 1))
         color = (0, 120, 255) if detection.label == "human" else (0, 0, 255)
         cv2.rectangle(image, (x1, y1), (x2, y2), color, 2)
-        cv2.putText(image, f"{detection.label} {detection.confidence:.0%}",
+        detail = 'custom reference' if detection.source == 'reference' else f'{detection.confidence:.0%}'
+        cv2.putText(image, f"{detection.label} {detail}",
                     (x1, max(20, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
     cv2.rectangle(image, (0, 0), (width, 34), (20, 20, 20), -1)
     cv2.putText(image, f"scan(): {label} | {seconds:.2f}s", (8, 24),
