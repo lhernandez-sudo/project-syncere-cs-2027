@@ -1,5 +1,20 @@
 # PiCar-X classroom connection kit
 
+## Smooth rear-wheel motion
+
+Sparky and the automatic floor trials now use `continuous_drive.py` rather than
+stopping after every 0.1-second pulse. Repeated clear decisions renew forward
+motion; motor/steering commands are sent only when speed/angle changes. Speeds
+remain 12 straight and 10 turning. Pin mappings and camera position are unchanged.
+
+A separate software watchdog checks about every 10 ms and stops motion when
+the main loop has not renewed its 200 ms deadline, camera data reaches 750 ms
+old, the run ends, or the stop/shutdown event is set. A new hazard decision
+stops directly. People and unserved signs stop the motors before the sign timer
+is evaluated. Motor-on time is accounted separately for sign rearming and logs;
+it is not measured wheel travel. These timing bounds are software targets, not
+hard real-time guarantees. HAT power remains the manual emergency stop.
+
 ## Open-space sonar policy
 
 Sparky and `free_course_trials.py` distinguish the complete long pulse observed
@@ -48,8 +63,9 @@ age, decisions and commanded movement duration; these are not observed travel.
 
 Sparky and this runner now scan the camera in a separate thread. They reject
 frames older than 0.75 seconds, take one bounded sonar measurement per decision,
-and use bounded 0.1-second motor pulses. This reduces serial waiting without raising
-the motor speed. Physical response times and turning accuracy still need trials.
+and renew continuous driving through the watchdog described above. This reduces
+serial waiting without raising speed. Physical response times and turning
+accuracy still need trials.
 Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ## Sparky: Project SYNCERE voice controller

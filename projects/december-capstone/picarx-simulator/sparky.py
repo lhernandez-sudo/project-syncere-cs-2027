@@ -16,6 +16,7 @@ import time
 from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
                             road_status, validate_calibration)
 from ultrasonic_reader import navigation_distance
+from continuous_drive import ContinuousDrive
 
 
 def command_from_text(text: str) -> str | None:
@@ -214,7 +215,7 @@ class CameraWorker(threading.Thread):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--drive', action='store_true', help='Enable supervised motor pulses')
+    parser.add_argument('--drive', action='store_true', help='Enable supervised continuous driving')
     parser.add_argument('--device', default='plughw:CARD=Device,DEV=0')
     parser.add_argument('--voice-model', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
@@ -233,12 +234,14 @@ def main():
     halted.set()
     events = queue.Queue()
     scanner = voice = camera_worker = None
+    motors = ContinuousDrive(car, halted, shutdown)
     def stop_service(*_):
         halted.set()
         shutdown.set()
     signal.signal(signal.SIGTERM, stop_service)
     signal.signal(signal.SIGINT, stop_service)
     try:
+        motors.start()
         # Preserve camera position; only explicit look commands reposition it.
         calibration = None  # Guided calibration is loaded only when requested.
         if not args.voice_model.is_dir():
@@ -258,9 +261,10 @@ def main():
         free_course = FreeCourse()
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
-            car.stop()
+            rules.record_motion(motors.take_movement())
             while not events.empty():
                 command = events.get_nowait()
+                motors.stop()
                 if isinstance(command, tuple):
                     raise RuntimeError(command[1])
                 if command == 'ready':
@@ -290,11 +294,13 @@ def main():
                     snapshot = camera_worker.snapshot(time.monotonic())
                     print('I see:', snapshot[1] if snapshot else 'camera data unavailable/stale', flush=True)
             if halted.is_set() or time.monotonic() >= deadline:
+                motors.stop()
                 halted.set()
                 shutdown.wait(0.05)
                 continue
             snapshot = camera_worker.snapshot(time.monotonic())
             if snapshot is None:
+                motors.stop()
                 print('Stop: waiting for fresh camera data', flush=True)
                 shutdown.wait(0.05)
                 continue
@@ -304,12 +310,13 @@ def main():
                 d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
                 * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area
                 for d in detections)
-            # One bounded measurement, not six serial batches per movement.
-            # Any failed attempt still blocks this pulse; the next loop retries.
+            # Motor watchdog expires independently if a measurement blocks.
             measured = car.ultrasonic.read(times=1)
             distance = navigation_distance(measured, car.ultrasonic.last_error,
                                            car.ultrasonic.last_pulse_us)
             road = road_status(car.get_grayscale_data(), calibration) if calibration is not None else None
+            if human or (sign and not rules.sign_served):
+                motors.stop()  # Start the three-second sign timer only once stopped.
             decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
@@ -318,25 +325,18 @@ def main():
                   f'echo={car.ultrasonic.last_error or "OK"}, pulse={car.ultrasonic.last_pulse_us}us; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
             if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()
-                    and time.monotonic() + 0.1 < deadline
+                    and time.monotonic() < deadline
                     and time.monotonic() - captured <= 0.75
                     and distance >= rules.stop_cm
                     and (calibration is None or road_status(car.get_grayscale_data(), calibration) == road)):
-                try:
-                    car.set_dir_servo_angle(decision.angle)
-                    car.forward(decision.speed)
-                    started = time.monotonic()
-                    halted.wait(0.1)
-                    moved = min(0.1, time.monotonic() - started)
-                    rules.record_motion(moved)
-                    if mode == 'free':
-                        free_course.record_motion(moved)
-                finally:
-                    car.stop()
+                motors.update(decision, captured, deadline, enabled=True)
+            else:
+                motors.stop()
             shutdown.wait(0.02)
     finally:
         shutdown.set()
         halted.set()
+        motors.close()
         car.stop()
         if voice is not None:
             voice.join(timeout=4)

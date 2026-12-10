@@ -16,6 +16,7 @@ import time
 from sparky import create_car, CameraWorker, FreeCourse, person_in_path
 from traffic_driver import TrafficRules, Observation
 from ultrasonic_reader import navigation_distance
+from continuous_drive import ContinuousDrive
 
 
 def main():
@@ -34,6 +35,7 @@ def main():
     shutdown, halted = threading.Event(), threading.Event()
     events = queue.Queue()
     scanner = worker = None
+    motors = ContinuousDrive(car, halted, shutdown)
     report = {'physical_motion_enabled': args.drive, 'absolute_distance_calibrated': False,
               'stationary': [], 'runs': [], 'status': 'INCOMPLETE'}
     path = Path.home() / 'picarx-checks' / ('free-trials-' +
@@ -45,6 +47,7 @@ def main():
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
     try:
+        motors.start()
         print('Stationary check: 15 ultrasonic measurements. No prompts.', flush=True)
         for _ in range(15):
             if shutdown.is_set():
@@ -74,11 +77,13 @@ def main():
             report['runs'].append(records)
             deadline = time.monotonic() + args.seconds
             while time.monotonic() < deadline and not shutdown.is_set():
-                car.stop()
+                moved = motors.take_movement()
+                rules.record_motion(moved)
                 if not events.empty():
                     raise RuntimeError(str(events.get_nowait()))
                 snapshot = worker.snapshot(time.monotonic())
                 if snapshot is None:
+                    motors.stop()
                     shutdown.wait(0.05)
                     continue
                 captured, label, detections = snapshot
@@ -89,33 +94,29 @@ def main():
                 sign = label == 'stop sign' or any(
                     d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
                     * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area for d in detections)
+                if human or (sign and not rules.sign_served):
+                    motors.stop()
                 decision = detour.decide(rules.decide(
                     Observation(human, sign, distance, None), time.monotonic()), distance)
                 records.append({'distance_cm': measured, 'navigation_distance_cm': distance,
                                 'echo_error': car.ultrasonic.last_error,
                                 'pulse_us': car.ultrasonic.last_pulse_us,
                                 'camera_age_ms': (time.monotonic() - captured) * 1000,
-                                'reason': decision.reason, 'commanded_motion_seconds': 0})
+                                'reason': decision.reason, 'commanded_motion_seconds': moved})
                 print(f'Trial {run + 1}: measured={measured}cm; '
                       f'sonar={"OPEN SPACE (no return)" if car.ultrasonic.last_error == "no_return" else distance}; '
                       f'echo={car.ultrasonic.last_error or "OK"}; '
                       f'pulse={car.ultrasonic.last_pulse_us}us; {decision.reason}', flush=True)
                 if (args.drive and decision.speed and time.monotonic() - captured <= 0.75
                         and not halted.is_set() and not shutdown.is_set()
-                        and time.monotonic() + 0.1 < deadline):
-                    try:
-                        car.set_dir_servo_angle(decision.angle)
-                        car.forward(decision.speed)
-                        started = time.monotonic()
-                        shutdown.wait(0.1)
-                        moved = min(0.1, time.monotonic() - started)
-                        records[-1]['commanded_motion_seconds'] = moved
-                        rules.record_motion(moved)
-                        detour.record_motion(moved)
-                    finally:
-                        car.stop()
+                        and time.monotonic() < deadline):
+                    motors.update(decision, captured, deadline, enabled=True)
+                else:
+                    motors.stop()
                 shutdown.wait(0.02)
-            car.stop()
+            motors.stop()
+            if records:
+                records[-1]['commanded_motion_seconds'] += motors.take_movement()
             if args.drive and not any(r['commanded_motion_seconds'] > 0 for r in records):
                 raise RuntimeError('No movement authorized in trial; remaining trials aborted.')
             shutdown.wait(3)
@@ -126,6 +127,7 @@ def main():
     finally:
         shutdown.set()
         halted.set()
+        motors.close()
         car.stop()
         if worker is not None:
             worker.join(timeout=4)
