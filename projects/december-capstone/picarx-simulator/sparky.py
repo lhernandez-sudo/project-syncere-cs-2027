@@ -20,6 +20,19 @@ from continuous_drive import ContinuousDrive
 from voice_audio import amplify_pcm16
 
 
+VOICE_PHRASES = (
+    'hey sparky stop', 'stop', 'hey sparky guided course',
+    'hey sparky free course', 'hey sparky start driving',
+    'hey sparky look up', 'hey sparky look ahead',
+    'hey sparky what do you see', '[unk]',
+)
+
+
+def make_voice_recognizer(model, factory):
+    """Bias decoding toward the actual commands; retain unknown-speech output."""
+    return factory(model, 16000, json.dumps(VOICE_PHRASES))
+
+
 def command_from_text(text: str) -> str | None:
     words = re.sub(r'[^a-z ]', ' ', text.lower()).split()
     if 'stop' in words:
@@ -162,7 +175,7 @@ class VoiceInput(threading.Thread):
     def run(self):
         try:
             from vosk import Model, KaldiRecognizer
-            recognizer = KaldiRecognizer(Model(str(self.model)), 16000)
+            recognizer = make_voice_recognizer(Model(str(self.model)), KaldiRecognizer)
             self.process = subprocess.Popen(
                 ['arecord', '-q', '-D', self.device, '-t', 'raw', '-f',
                  'S16_LE', '-r', '16000', '-c', '1'], stdout=subprocess.PIPE)
@@ -173,6 +186,7 @@ class VoiceInput(threading.Thread):
             loudest_dbfs, max_clipped = -90.0, 0.0
             last_partial = ''
             print(f'Microphone gain: {self.gain}x; wake phrase remains Hey Sparky.', flush=True)
+            print('Voice recognition: focused Sparky command vocabulary with unknown-speech option.', flush=True)
             while not self.shutdown.is_set():
                 if not select.select([self.process.stdout], [], [], 0.2)[0]:
                     if time.monotonic() - last_audio > 3:

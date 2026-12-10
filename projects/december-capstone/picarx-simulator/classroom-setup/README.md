@@ -77,6 +77,14 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ### Quiet voices and microphone sensitivity
 
+Recognition now uses Vosk's focused phrase vocabulary for the supported
+"hey sparky ..." commands, plus `[unk]` for unknown speech. This helps avoid
+open-dictation substitutions such as "he's working". The command parser still
+requires the actual wake phrase; misheard everyday phrases are not aliases for
+driving. A constrained vocabulary can still misrecognize noise, so test first
+in the speech-only runner. If Vosk prints an "Ignoring word missing in
+vocabulary" warning for Sparky, retain that output for diagnosis.
+
 If microphone levels respond but commands do not register, use the speech-only
 diagnostic with the service stopped:
 
@@ -90,6 +98,9 @@ Speak one whole wake phrase plus command, then pause for two seconds. No car
 or camera is initialized and recognized commands cause no action. Words are
 displayed in the foreground terminal; no transcript/audio files are created.
 Ctrl+C exits. Share only the relevant recognition lines for debugging.
+If clipping is reported while speaking, test with
+`sudo ./.camera-venv/bin/python speech_diagnostic.py --gain 1` before increasing
+sensitivity again. This overrides diagnostic gain only; service gain is separate.
 
 Sparky applies 3x digital gain to PCM16 audio before offline recognition. Use
 `--mic-gain 1` for no boost, or up to 8 for testing; samples saturate rather than

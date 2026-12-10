@@ -3,14 +3,30 @@ import os
 import sys
 import threading
 import queue
+import json
 from unittest.mock import patch, Mock, call
 from types import SimpleNamespace
 from pathlib import Path
 from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car, CameraWorker, prepare_startup_camera
 from traffic_driver import Decision
+from sparky import make_voice_recognizer, VOICE_PHRASES
 
 
 class VoiceCommands(unittest.TestCase):
+    def test_decoder_uses_command_grammar_and_unknown_option(self):
+        factory = Mock()
+        model = object()
+        make_voice_recognizer(model, factory)
+        args = factory.call_args.args
+        self.assertIs(args[0], model)
+        self.assertEqual(args[1], 16000)
+        self.assertEqual(json.loads(args[2]), list(VOICE_PHRASES))
+        self.assertIn('[unk]', VOICE_PHRASES)
+        for phrase in VOICE_PHRASES[:-1]:
+            self.assertIsNotNone(command_from_text(phrase))
+        for phrase in ("he's working free course", "he's forty three course", 'a sparky free course'):
+            self.assertIsNone(command_from_text(phrase))
+
     def test_startup_stops_before_setting_camera_to_45(self):
         car = Mock()
         prepare_startup_camera(car)
