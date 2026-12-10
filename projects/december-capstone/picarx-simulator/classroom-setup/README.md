@@ -1,5 +1,35 @@
 # PiCar-X classroom connection kit
 
+## Automatic free-course trials (separate from startup)
+
+`free_course_trials.py` runs with no prompts: 15 stationary ultrasonic readings,
+then three 15-second free-course trials separated by three stopped seconds.
+It aborts if the initial distance check fails, a detour latches blocked, or a
+physical trial cannot authorize any movement. It does not run at boot or tune
+parameters automatically. Absolute distance calibration needs ruler measurements;
+the report records observed distances and latency, not invented ground truth.
+
+On a supervised flat floor with room on the left, stop the voice service first:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python free_course_trials.py --drive
+```
+
+Omit `--drive` for stationary decision preview. Ctrl+C ends all trials and stops
+the motors; keep the HAT switch reachable. This separate runner does not listen
+for voice commands. Camera, stop-sign, person and ultrasonic protections remain
+active. It cannot verify side clearance, detect floor edges, or measure wheel
+travel. Reports are saved outside Git under `~/picarx-checks/free-trials-*.json`
+(under `/root` when run with sudo). Each report includes sensor errors, camera
+age, decisions and commanded movement duration; these are not observed travel.
+
+Sparky and this runner now scan the camera in a separate thread. They reject
+frames older than 0.75 seconds, take one bounded sonar measurement per decision,
+and retain 0.06-second motor pulses. This reduces serial waiting without raising
+the motor speed. Physical response times and turning accuracy still need trials.
+Restart the voice service afterward with `sudo systemctl start sparky`.
+
 ## Sparky: Project SYNCERE voice controller
 
 `../sparky.py` is the master controller. It owns the real car, camera and

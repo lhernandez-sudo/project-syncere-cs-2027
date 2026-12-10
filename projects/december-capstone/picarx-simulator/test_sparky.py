@@ -1,14 +1,29 @@
 import unittest
 import os
 import sys
+import threading
+import queue
 from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
-from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car
+from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car, CameraWorker
 from traffic_driver import Decision
 
 
 class VoiceCommands(unittest.TestCase):
+    def test_camera_freshness_and_fault_stop(self):
+        shutdown, halted = threading.Event(), threading.Event()
+        events = queue.Queue()
+        scanner = SimpleNamespace(scan=lambda: (_ for _ in ()).throw(RuntimeError('camera failed')))
+        worker = CameraWorker(scanner, shutdown, halted, events)
+        self.assertIsNone(worker.snapshot(10))
+        worker.latest = (10, 'clear', ())
+        self.assertIsNotNone(worker.snapshot(10.5))
+        self.assertIsNone(worker.snapshot(10.8))
+        worker.run()
+        self.assertTrue(halted.is_set())
+        self.assertIn('camera failed', events.get_nowait()[1])
+
     def test_constructor_does_not_center_camera_but_keeps_steering(self):
         calls = []
         class Servo:

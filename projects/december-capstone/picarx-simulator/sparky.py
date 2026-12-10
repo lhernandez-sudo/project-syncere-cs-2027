@@ -185,6 +185,34 @@ class VoiceInput(threading.Thread):
                 self.process.wait(timeout=3)
 
 
+class CameraWorker(threading.Thread):
+    """Single camera owner; publish completed detections with their capture age."""
+    def __init__(self, scanner, shutdown, halted, events):
+        super().__init__(daemon=True)
+        self.scanner, self.shutdown = scanner, shutdown
+        self.halted, self.events = halted, events
+        self.lock = threading.Lock()
+        self.latest = None
+
+    def run(self):
+        try:
+            while not self.shutdown.is_set():
+                captured = time.monotonic()
+                label = self.scanner.scan()
+                result = (captured, label, tuple(self.scanner.last_detections))
+                with self.lock:
+                    self.latest = result
+                self.shutdown.wait(0.01)
+        except Exception as error:
+            self.halted.set()
+            self.events.put(('error', f'Camera: {error}'))
+
+    def snapshot(self, now, max_age=0.75):
+        with self.lock:
+            result = self.latest
+        return result if result is not None and 0 <= now - result[0] <= max_age else None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--drive', action='store_true', help='Enable supervised motor pulses')
@@ -205,7 +233,7 @@ def main():
     shutdown, halted = threading.Event(), threading.Event()
     halted.set()
     events = queue.Queue()
-    scanner = voice = None
+    scanner = voice = camera_worker = None
     def stop_service(*_):
         halted.set()
         shutdown.set()
@@ -221,6 +249,8 @@ def main():
         torch.set_num_threads(2)
         scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=480)
         scanner.open_camera('picamera2')
+        camera_worker = CameraWorker(scanner, shutdown, halted, events)
+        camera_worker.start()
         voice = VoiceInput(args.voice_model, args.device, events, halted, shutdown)
         voice.start()
         ready, deadline = False, 0.0
@@ -258,19 +288,26 @@ def main():
                     car.set_cam_pan_angle(args.camera_elevation if command == 'up' else 0)
                 elif command == 'scan':
                     halted.set()
-                    print('I see:', scanner.scan(), flush=True)
+                    snapshot = camera_worker.snapshot(time.monotonic())
+                    print('I see:', snapshot[1] if snapshot else 'camera data unavailable/stale', flush=True)
             if halted.is_set() or time.monotonic() >= deadline:
                 halted.set()
                 shutdown.wait(0.05)
                 continue
-            # Camera inference happens with motors stopped.
-            label = scanner.scan()
-            human = person_in_path(scanner.last_detections, args.person_min_height)
+            snapshot = camera_worker.snapshot(time.monotonic())
+            if snapshot is None:
+                print('Stop: waiting for fresh camera data', flush=True)
+                shutdown.wait(0.05)
+                continue
+            captured, label, detections = snapshot
+            human = person_in_path(detections, args.person_min_height)
             sign = label == 'stop sign' or any(
                 d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
                 * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area
-                for d in scanner.last_detections)
-            distance = read_distance(car)
+                for d in detections)
+            # One bounded measurement, not six serial batches per movement.
+            # Any failed attempt still blocks this pulse; the next loop retries.
+            distance = car.ultrasonic.read(times=1)
             road = road_status(car.get_grayscale_data(), calibration) if calibration is not None else None
             decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
             if mode == 'free':
@@ -279,7 +316,8 @@ def main():
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
             if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()
                     and time.monotonic() + 0.06 < deadline
-                    and read_distance(car) >= rules.stop_cm
+                    and time.monotonic() - captured <= 0.75
+                    and distance >= rules.stop_cm
                     and (calibration is None or road_status(car.get_grayscale_data(), calibration) == road)):
                 try:
                     car.set_dir_servo_angle(decision.angle)
@@ -299,6 +337,8 @@ def main():
         car.stop()
         if voice is not None:
             voice.join(timeout=4)
+        if camera_worker is not None:
+            camera_worker.join(timeout=4)
         if scanner is not None:
             scanner.close()
 
