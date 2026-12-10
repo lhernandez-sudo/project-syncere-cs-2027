@@ -151,12 +151,13 @@ class FreeCourse:
 
 class VoiceInput(threading.Thread):
     """No audio files are retained. A stalled/disconnected microphone stops driving."""
-    def __init__(self, model, device, events, halted, shutdown, *, gain=3.0):
+    def __init__(self, model, device, events, halted, shutdown, *, gain=3.0, debug=False):
         super().__init__(daemon=True)
         self.model, self.device, self.events = model, device, events
         self.halted, self.shutdown = halted, shutdown
         self.process = None
         self.gain = gain
+        self.debug = debug
 
     def run(self):
         try:
@@ -170,6 +171,7 @@ class VoiceInput(threading.Thread):
             next_meter = last_audio + 5
             pending = b''
             loudest_dbfs, max_clipped = -90.0, 0.0
+            last_partial = ''
             print(f'Microphone gain: {self.gain}x; wake phrase remains Hey Sparky.', flush=True)
             while not self.shutdown.is_set():
                 if not select.select([self.process.stdout], [], [], 0.2)[0]:
@@ -198,10 +200,18 @@ class VoiceInput(threading.Thread):
                 result = json.loads(recognizer.Result() if final else recognizer.PartialResult())
                 text = result.get('text' if final else 'partial', '')
                 command = command_from_text(text)
+                if self.debug and text and (final or text != last_partial):
+                    print(f'VOICE {"FINAL" if final else "PARTIAL"}: {text!r}; '
+                          f'match={command or "none"}', flush=True)
+                last_partial = '' if final else text
                 if command == 'stop':
                     self.halted.set()  # Partial recognition can stop immediately.
                 if final and command:
+                    print(f'VOICE COMMAND: {command}', flush=True)
                     self.events.put(command)
+                elif final and text:
+                    print('Speech heard, but wake phrase/command did not match. '
+                          'Use speech_diagnostic.py to inspect recognition.', flush=True)
         except Exception as error:
             self.halted.set()
             self.events.put(('error', str(error)))

@@ -77,6 +77,20 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ### Quiet voices and microphone sensitivity
 
+If microphone levels respond but commands do not register, use the speech-only
+diagnostic with the service stopped:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python speech_diagnostic.py
+```
+
+It prints partial/final recognized words and whether they match a command.
+Speak one whole wake phrase plus command, then pause for two seconds. No car
+or camera is initialized and recognized commands cause no action. Words are
+displayed in the foreground terminal; no transcript/audio files are created.
+Ctrl+C exits. Share only the relevant recognition lines for debugging.
+
 Sparky applies 3x digital gain to PCM16 audio before offline recognition. Use
 `--mic-gain 1` for no boost, or up to 8 for testing; samples saturate rather than
 wrapping. Every five seconds `MIC LEVEL` logs the strongest raw audio RMS
