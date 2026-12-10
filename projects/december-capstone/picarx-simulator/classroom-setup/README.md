@@ -121,6 +121,14 @@ are moved, and keep angles small until physical travel is verified.
 
 ## Hardware checks before the road demo
 
+Ultrasonic configuration is explicit in Sparky, the bench check and the traffic
+driver: **trigger D2, echo D3** (Robot HAT logical names, not physical header
+pin numbers). This matches the SunFounder defaults used by the earlier
+successful bench checks. No alternate pin pair was recorded in those tests.
+Passing the pair explicitly removes reliance on installed library defaults;
+it does not establish the cause of intermittent -2 readings. Stop the Sparky
+service before independent GPIO tests so two programs do not share the sensor.
+
 From `~/project-syncere-cs-2027/projects/december-capstone/picarx-simulator`
 on the Pi, use the camera environment interpreter:
 

@@ -42,7 +42,7 @@ def create_car(factory):
         account = pwd.getpwuid(os.geteuid()).pw_name
         os.getlogin = lambda: account
     try:
-        return factory()
+        return factory(ultrasonic_pins=['D2', 'D3'])
     finally:
         os.getlogin = original
 

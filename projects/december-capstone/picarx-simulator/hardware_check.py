@@ -150,7 +150,8 @@ def main():
     try:
         if args.section in ('sensors', 'motors', 'servos'):
             from picarx import Picarx
-            car = Picarx()
+            print('Ultrasonic mapping: trigger=D2, echo=D3', flush=True)
+            car = Picarx(ultrasonic_pins=['D2', 'D3'])
             car.stop()
         if args.section == 'power':
             report.update(power_check())

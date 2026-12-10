@@ -13,15 +13,16 @@ class VoiceCommands(unittest.TestCase):
         fake_pwd = SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_name='root'))
         with patch('os.getlogin', side_effect=OSError('no terminal')) as original:
             with patch.dict(sys.modules, {'pwd': fake_pwd}), patch('os.geteuid', return_value=0, create=True):
-                self.assertEqual(create_car(lambda: os.getlogin()), 'root')
+                self.assertEqual(create_car(lambda **kwargs: (os.getlogin(), kwargs)),
+                                 ('root', {'ultrasonic_pins': ['D2', 'D3']}))
                 self.assertIs(os.getlogin, original)
                 with self.assertRaises(RuntimeError):
-                    create_car(lambda: (_ for _ in ()).throw(RuntimeError('hardware error')))
+                    create_car(lambda **kwargs: (_ for _ in ()).throw(RuntimeError('hardware error')))
                 self.assertIs(os.getlogin, original)
 
     def test_interactive_constructor_unchanged(self):
         with patch('os.getlogin', return_value='louie') as original:
-            self.assertEqual(create_car(lambda: os.getlogin()), 'louie')
+            self.assertEqual(create_car(lambda **kwargs: os.getlogin()), 'louie')
             self.assertIs(os.getlogin, original)
 
     def test_wake_phrase_required_for_motion(self):

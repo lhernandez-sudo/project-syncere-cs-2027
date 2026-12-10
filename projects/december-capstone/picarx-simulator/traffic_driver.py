@@ -204,7 +204,7 @@ def main():
     try:
         # Import the installed SunFounder class, not the simulator's vendored class.
         from picarx import Picarx
-        car = Picarx()
+        car = Picarx(ultrasonic_pins=['D2', 'D3'])
         car.stop()
         if args.calibrate:
             calibrate(car, args.calibration)
