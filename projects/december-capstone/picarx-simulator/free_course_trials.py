@@ -1,7 +1,7 @@
 """Automatic, no-prompt free-course trials. Separate from the boot listener.
 
 Stop sparky.service first. Use --drive for physical motion on a supervised
-flat course with left-side clearance. Ctrl+C stops; HAT switch is the backup.
+flat course with right-side clearance. Ctrl+C stops; HAT switch is the backup.
 No voice commands are processed by this separate diagnostic runner.
 """
 import argparse
@@ -92,13 +92,13 @@ def main():
                 print(f'Trial {run + 1}: {distance}cm; {decision.reason}', flush=True)
                 if (args.drive and decision.speed and time.monotonic() - captured <= 0.75
                         and not halted.is_set() and not shutdown.is_set()
-                        and time.monotonic() + 0.06 < deadline):
+                        and time.monotonic() + 0.1 < deadline):
                     try:
                         car.set_dir_servo_angle(decision.angle)
                         car.forward(decision.speed)
                         started = time.monotonic()
-                        shutdown.wait(0.06)
-                        moved = min(0.06, time.monotonic() - started)
+                        shutdown.wait(0.1)
+                        moved = min(0.1, time.monotonic() - started)
                         records[-1]['commanded_motion_seconds'] = moved
                         rules.record_motion(moved)
                         detour.record_motion(moved)
@@ -106,8 +106,6 @@ def main():
                         car.stop()
                 shutdown.wait(0.02)
             car.stop()
-            if detour.phase == 'blocked':
-                raise RuntimeError('Detour blocked: remaining trials aborted; reposition manually.')
             if args.drive and not any(r['commanded_motion_seconds'] > 0 for r in records):
                 raise RuntimeError('No movement authorized in trial; remaining trials aborted.')
             shutdown.wait(3)

@@ -4,12 +4,12 @@
 
 `free_course_trials.py` runs with no prompts: 15 stationary ultrasonic readings,
 then three 15-second free-course trials separated by three stopped seconds.
-It aborts if the initial distance check fails, a detour latches blocked, or a
-physical trial cannot authorize any movement. It does not run at boot or tune
+It aborts if the initial distance check fails or a physical trial cannot
+authorize any movement. It does not run at boot or tune
 parameters automatically. Absolute distance calibration needs ruler measurements;
 the report records observed distances and latency, not invented ground truth.
 
-On a supervised flat floor with room on the left, stop the voice service first:
+On a supervised flat floor with room on the right, stop the voice service first:
 
 ```bash
 sudo systemctl stop sparky
@@ -26,7 +26,7 @@ age, decisions and commanded movement duration; these are not observed travel.
 
 Sparky and this runner now scan the camera in a separate thread. They reject
 frames older than 0.75 seconds, take one bounded sonar measurement per decision,
-and retain 0.06-second motor pulses. This reduces serial waiting without raising
+and use bounded 0.1-second motor pulses. This reduces serial waiting without raising
 the motor speed. Physical response times and turning accuracy still need trials.
 Restart the voice service afterward with `sudo systemctl start sparky`.
 
@@ -61,16 +61,17 @@ Commands (say the wake phrase and command together):
   Refuses to start if road calibration is missing or invalid.
 - **Hey Sparky, free course**: starts a maximum 30-second obstacle-detour
   session without floor tracking/calibration; person yielding, stop signs and
-  ultrasonic stops remain enabled. At less than 45 cm, it attempts a slow
-  left-hand detour, passes forward after sonar clears to 55 cm, then turns
-  right toward its previous heading. It stops at 20 cm or an invalid echo.
-  If the turn cannot find clearance within 1.2 seconds of commanded movement,
-  or a second object blocks the passing/return phases, it latches stopped until
-  a new course command. People and signs override every detour phase.
-  Use a flat floor with verified space on the left: forward sonar cannot
-  measure side clearance or confirm the rear has cleared the box. Timed turns
-  need physical tuning for the actual speed, surface and obstacle size. This
-  is not room mapping, stair detection or guaranteed collision avoidance.
+  ultrasonic stops remain enabled. Navigation follows SunFounder's
+  [official obstacle avoidance example](https://github.com/sunfounder/picar-x/blob/2.1.x/example/4.avoiding_obstacles.py):
+  straight at 40 cm or more, steer right at 20–40 cm. After turning, three
+  consecutive clear readings are required to straighten. Invalid readings
+  stop movement and reset clear confirmation without permanently blocking the
+  course. Below 20 cm it stops; unlike the vendor example, it does not reverse
+  without rear clearance sensing. Speeds remain 12 straight/10 turning rather
+  than the vendor's power 50. People and signs override navigation.
+  Use a flat floor with verified space on the right: forward sonar cannot
+  measure side clearance. This is reactive avoidance, not room mapping or
+  guaranteed return to the original path after passing an object.
 - **Hey Sparky, start driving**: alias for guided course.
 - **Stop**: cancels without a wake phrase, including partial recognition.
 - **Hey Sparky, what do you see**: stops, scans and prints the label in logs.
@@ -107,8 +108,8 @@ listening: `sudo systemctl disable --now sparky`.
 ### Person proximity for this small car
 
 The car is approximately 5 inches wide and 12 inches long. Guided course uses a
-30 cm ultrasonic gap (about one car length); free course starts detouring at
-45 cm and stops at 20 cm. A person elsewhere in the frame
+30 cm ultrasonic gap (about one car length); free course steers below
+40 cm and stops below 20 cm. A person elsewhere in the frame
 no longer automatically stops Sparky: a fresh person box must overlap the
 central 40% of the image, reach the lower 35%, and occupy at least 55% of image
 height or 35% of image width (to account for a nearby cropped person).

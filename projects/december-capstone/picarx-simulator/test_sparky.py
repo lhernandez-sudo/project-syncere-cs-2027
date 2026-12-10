@@ -96,34 +96,39 @@ class VoiceCommands(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             load_course_calibration(missing, 'guided')
 
-    def test_free_detour_and_return(self):
+    def test_free_distance_bands_and_clear_confirmation(self):
         course = FreeCourse()
         forward = Decision(12, 0, 'clear')
-        self.assertEqual(course.decide(forward, 40).angle, -25)
-        course.record_motion(0.4)
         self.assertEqual(course.decide(forward, 60).angle, 0)
-        course.record_motion(1.0)
-        self.assertEqual(course.decide(forward, 60).angle, 25)
-        course.record_motion(0.4)
-        self.assertEqual(course.decide(forward, 60), forward)
+        self.assertEqual(course.decide(forward, 39).angle, 30)
+        self.assertEqual(course.decide(forward, 20).angle, 30)
+        self.assertEqual(course.decide(forward, 60).angle, 30)
+        self.assertEqual(course.decide(forward, 60).angle, 30)
+        self.assertEqual(course.decide(forward, 60).angle, 0)
         self.assertEqual(course.phase, 'cruise')
+        self.assertEqual(course.decide(forward, 19).speed, 0)
 
     def test_stop_rules_override_detour_and_do_not_advance(self):
         course = FreeCourse()
         forward = Decision(12, 0, 'clear')
-        course.decide(forward, 40)
+        course.decide(forward, 35)
         for reason in ('human', 'stop sign', 'invalid sonar', 'too close'):
             stop = Decision(0, 0, reason)
             self.assertEqual(course.decide(stop, 40), stop)
-        self.assertEqual(course.elapsed, 0)
+        self.assertEqual(course.clear_samples, 0)
 
-    def test_blocked_detour_latches_stop(self):
+    def test_actual_trial_recovers_without_false_second_obstacle(self):
         course = FreeCourse()
         forward = Decision(12, 0, 'clear')
-        course.decide(forward, 40)
-        course.record_motion(1.2)
-        self.assertEqual(course.decide(forward, 40).speed, 0)
-        self.assertEqual(course.decide(forward, 100).speed, 0)
+        for distance in (39, 37, 32, -1, 30.51, -1, 73.83, -1, 20.61):
+            decision = course.decide(forward, distance)
+            self.assertEqual(decision.speed > 0, distance > 0)
+        self.assertEqual(course.phase, 'turn')
+        for distance in (72.7, 73, 74):
+            decision = course.decide(forward, distance)
+        self.assertEqual(decision.angle, 0)
+        self.assertEqual(course.phase, 'cruise')
+        self.assertEqual(course.decide(forward, float('nan')).speed, 0)
 
 
 if __name__ == '__main__':

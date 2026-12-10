@@ -100,46 +100,44 @@ def load_course_calibration(path: Path, mode: str):
 
 
 class FreeCourse:
-    """Bounded left-hand detour, timed by actual commanded movement.
+    """Reactive distance bands inspired by SunFounder's official example.
 
-    Forward sonar cannot prove side clearance. Use only a supervised open floor.
-    Timing is a tunable demo approximation, not odometry or route planning.
+    Reference: https://github.com/sunfounder/picar-x/blob/2.1.x/example/4.avoiding_obstacles.py
+    Original algorithm: straight >=40 cm, turn 20-40 cm, reverse below 20 cm.
+    Adaptation: stop below 20 cm (no rear sensor), keep traffic/voice protections,
+    and require three clear readings to straighten after a turn. Never assume
+    invalid sonar means clear. Existing hardware pin configuration is unchanged.
     """
     def __init__(self):
         self.phase = 'cruise'
-        self.elapsed = 0.0
-        self.turn_time = 0.0
+        self.clear_samples = 0
 
     def record_motion(self, seconds: float):
-        if self.phase not in ('cruise', 'blocked'):
-            self.elapsed += seconds
+        # Retain the shared controller interface; no timed detour assumptions.
+        pass
 
     def decide(self, base: Decision, distance: float) -> Decision:
-        if self.phase == 'blocked':
-            return Decision(0, 0, 'Free course: detour blocked; reposition and request a new course')
-        # Person, stop-sign and invalid/too-close sonar decisions always win.
-        if not math.isfinite(distance) or distance <= 0 or base.speed == 0:
-            return base
-        if self.phase == 'cruise' and distance < 45:
-            self.phase, self.elapsed = 'turn_out', 0.0
-        if self.phase == 'turn_out':
-            if distance >= 55 and self.elapsed >= 0.3:
-                self.turn_time = self.elapsed
-                self.phase, self.elapsed = 'pass', 0.0
-            elif self.elapsed >= 1.2:
-                self.phase = 'blocked'
-                return Decision(0, 0, 'Free course: no clear detour found; stopped')
-        if self.phase == 'pass' and self.elapsed >= 1.0:
-            self.phase, self.elapsed = 'turn_back', 0.0
-        if self.phase == 'turn_back' and self.elapsed >= self.turn_time:
-            self.phase, self.elapsed = 'cruise', 0.0
-        if self.phase in ('pass', 'turn_back') and distance < 45:
-            self.phase = 'blocked'
-            return Decision(0, 0, 'Free course: second obstacle during detour; stopped')
-        if self.phase == 'cruise':
-            return base
-        angle = {'turn_out': -25, 'pass': 0, 'turn_back': 25}[self.phase]
-        return Decision(min(base.speed, 10), angle, f'Free course detour: {self.phase}')
+        if not math.isfinite(distance) or distance <= 0:
+            self.clear_samples = 0
+            return Decision(0, 0, 'Free course: ultrasonic reading invalid')
+        if base.speed == 0:
+            self.clear_samples = 0
+            return base  # Person, stop sign and near-obstacle stops take priority.
+        if distance < 20:
+            self.clear_samples = 0
+            return Decision(0, 0, 'Free course: obstacle inside 20 cm; stopped')
+        if distance < 40:
+            self.phase = 'turn'
+            self.clear_samples = 0
+        elif self.phase == 'turn':
+            self.clear_samples += 1
+            if self.clear_samples >= 3:
+                self.phase = 'cruise'
+                self.clear_samples = 0
+        if self.phase == 'turn':
+            return Decision(min(base.speed, 10), 30,
+                            'Free course: steer right around obstacle; wait for 3 clear readings')
+        return Decision(base.speed, 0, 'Free course: clear ahead; drive straight')
 
 
 class VoiceInput(threading.Thread):
@@ -315,7 +313,7 @@ def main():
             print(f'{mode}: camera={label}, nearby_person={human}, distance={distance}cm; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
             if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()
-                    and time.monotonic() + 0.06 < deadline
+                    and time.monotonic() + 0.1 < deadline
                     and time.monotonic() - captured <= 0.75
                     and distance >= rules.stop_cm
                     and (calibration is None or road_status(car.get_grayscale_data(), calibration) == road)):
@@ -323,8 +321,8 @@ def main():
                     car.set_dir_servo_angle(decision.angle)
                     car.forward(decision.speed)
                     started = time.monotonic()
-                    halted.wait(0.06)
-                    moved = min(0.06, time.monotonic() - started)
+                    halted.wait(0.1)
+                    moved = min(0.1, time.monotonic() - started)
                     rules.record_motion(moved)
                     if mode == 'free':
                         free_course.record_motion(moved)
