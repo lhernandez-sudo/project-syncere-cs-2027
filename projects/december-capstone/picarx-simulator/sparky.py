@@ -28,6 +28,25 @@ def command_from_text(text: str) -> str | None:
             'look ahead': 'ahead', 'what do you see': 'scan'}.get(phrase[11:])
 
 
+def create_car(factory):
+    """Support SunFounder's os.getlogin() call in a terminal-less systemd service.
+
+    Fall back to the effective OS account, not an untrusted environment value.
+    Restore the standard function immediately after construction.
+    """
+    original = os.getlogin
+    try:
+        original()
+    except OSError:
+        import pwd
+        account = pwd.getpwuid(os.geteuid()).pw_name
+        os.getlogin = lambda: account
+    try:
+        return factory()
+    finally:
+        os.getlogin = original
+
+
 def person_in_path(detections, minimum_height: float = 0.55) -> bool:
     """Image-space proximity heuristic, not a measured distance to a person.
 
@@ -152,7 +171,7 @@ def main():
     if not 0.2 <= args.person_min_height <= 0.9:
         parser.error('Use a person height fraction between 0.2 and 0.9.')
     from picarx import Picarx
-    car = Picarx()
+    car = create_car(Picarx)
     car.stop()
     shutdown, halted = threading.Event(), threading.Event()
     halted.set()

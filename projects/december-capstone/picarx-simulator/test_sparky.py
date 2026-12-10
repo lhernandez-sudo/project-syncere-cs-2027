@@ -1,11 +1,29 @@
 import unittest
+import os
+import sys
+from unittest.mock import patch
 from types import SimpleNamespace
 from pathlib import Path
-from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse
+from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car
 from traffic_driver import Decision
 
 
 class VoiceCommands(unittest.TestCase):
+    def test_headless_constructor_fallback_and_restore(self):
+        fake_pwd = SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_name='root'))
+        with patch('os.getlogin', side_effect=OSError('no terminal')) as original:
+            with patch.dict(sys.modules, {'pwd': fake_pwd}), patch('os.geteuid', return_value=0, create=True):
+                self.assertEqual(create_car(lambda: os.getlogin()), 'root')
+                self.assertIs(os.getlogin, original)
+                with self.assertRaises(RuntimeError):
+                    create_car(lambda: (_ for _ in ()).throw(RuntimeError('hardware error')))
+                self.assertIs(os.getlogin, original)
+
+    def test_interactive_constructor_unchanged(self):
+        with patch('os.getlogin', return_value='louie') as original:
+            self.assertEqual(create_car(lambda: os.getlogin()), 'louie')
+            self.assertIs(os.getlogin, original)
+
     def test_wake_phrase_required_for_motion(self):
         self.assertIsNone(command_from_text('start driving'))
         self.assertIsNone(command_from_text('hey sparky do not start driving'))
