@@ -151,7 +151,11 @@ def main():
         if args.section in ('sensors', 'motors', 'servos'):
             from picarx import Picarx
             print('Ultrasonic mapping: trigger=D2, echo=D3', flush=True)
-            car = Picarx(ultrasonic_pins=['D2', 'D3'])
+            if args.section == 'sensors':
+                from sparky import create_car
+                car = create_car(Picarx)
+            else:
+                car = Picarx(ultrasonic_pins=['D2', 'D3'])
             car.stop()
         if args.section == 'power':
             report.update(power_check())

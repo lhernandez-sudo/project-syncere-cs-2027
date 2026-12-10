@@ -9,6 +9,7 @@ import re
 import select
 import signal
 import subprocess
+import sys
 import threading
 import time
 
@@ -35,6 +36,25 @@ def create_car(factory):
     Restore the standard function immediately after construction.
     """
     original = os.getlogin
+    module = sys.modules[factory.__module__]
+    original_servo = getattr(module, 'Servo', None)
+    initializing = True
+
+    class CameraServo:
+        """Ignore constructor centering; forward later explicit camera commands."""
+        def __init__(self, servo):
+            self.servo = servo
+
+        def angle(self, *args, **kwargs):
+            if not initializing:
+                return self.servo.angle(*args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self.servo, name)
+
+    def servo_factory(pin, *args, **kwargs):
+        servo = original_servo(pin, *args, **kwargs)
+        return CameraServo(servo) if pin in ('P0', 'P1') else servo
     try:
         original()
     except OSError:
@@ -42,8 +62,13 @@ def create_car(factory):
         account = pwd.getpwuid(os.geteuid()).pw_name
         os.getlogin = lambda: account
     try:
+        if original_servo is not None:
+            module.Servo = servo_factory
         return factory(ultrasonic_pins=['D2', 'D3'])
     finally:
+        initializing = False
+        if original_servo is not None:
+            module.Servo = original_servo
         os.getlogin = original
 
 
@@ -183,8 +208,7 @@ def main():
     signal.signal(signal.SIGTERM, stop_service)
     signal.signal(signal.SIGINT, stop_service)
     try:
-        # On Louie's car the PAN API physically controls camera elevation.
-        car.set_cam_pan_angle(args.camera_elevation)
+        # Preserve camera position; only explicit look commands reposition it.
         calibration = None  # Guided calibration is loaded only when requested.
         if not args.voice_model.is_dir():
             raise ValueError('Install the Vosk voice model first.')
@@ -220,7 +244,6 @@ def main():
                         print(f'Cannot start guided course: {error}. Calibrate the printed road first.', flush=True)
                         continue
                     mode = command
-                    car.set_cam_pan_angle(args.camera_elevation)
                     halted.clear()
                     deadline = time.monotonic() + 30
                     rules = TrafficRules(speed=12, stop_cm=20 if mode == 'free' else 30)

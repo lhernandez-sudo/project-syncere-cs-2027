@@ -9,6 +9,27 @@ from traffic_driver import Decision
 
 
 class VoiceCommands(unittest.TestCase):
+    def test_constructor_does_not_center_camera_but_keeps_steering(self):
+        calls = []
+        class Servo:
+            def __init__(self, pin):
+                self.pin = pin
+            def angle(self, value):
+                calls.append((self.pin, value))
+        module = SimpleNamespace(Servo=Servo)
+        def factory(**kwargs):
+            servos = [module.Servo(pin) for pin in ('P0', 'P1', 'P2')]
+            for servo in servos:
+                servo.angle(0)
+            return servos
+        factory.__module__ = 'fake_picarx'
+        with patch.dict(sys.modules, {'fake_picarx': module}), patch('os.getlogin', return_value='louie'):
+            servos = create_car(factory)
+            self.assertEqual(calls, [('P2', 0)])
+            self.assertIs(module.Servo, Servo)
+            servos[0].angle(15)
+            self.assertEqual(calls[-1], ('P0', 15))
+
     def test_headless_constructor_fallback_and_restore(self):
         fake_pwd = SimpleNamespace(getpwuid=lambda uid: SimpleNamespace(pw_name='root'))
         with patch('os.getlogin', side_effect=OSError('no terminal')) as original:

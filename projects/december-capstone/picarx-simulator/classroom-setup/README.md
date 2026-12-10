@@ -105,19 +105,19 @@ the autonomous driving script unless the physical wiring is changed:
 | Look left/right | `car.set_cam_tilt_angle(angle)` |
 
 Louie confirmed that `car.set_cam_pan_angle(15)` tilts the camera upward;
-the subsequently requested startup elevation is **45 degrees**.
+the subsequently requested explicit `look up` elevation is **45 degrees**.
 The stop sign is approximately **12 inches (30.5 cm) above the ground**.
-Use the requested +45 degrees in Sparky, then verify the sign is visible at
+If using the requested +45-degree look command, verify the sign is visible at
 the intended approach distance while retaining a useful view of the road.
 Sign height alone does not determine the required angle.
 
-For the autonomous script, initialize the real `Picarx` instance, stop the
-motors, then apply the camera angle **after initialization**, which can center
-the servos. Put this hardware mapping behind a clearly named helper such as
-`set_camera_elevation()` so student code uses the physical action rather than
-the swapped API name. This is a documented requirement; the driving script has
-not yet been changed to apply it automatically. Recheck the mapping if plugs
-are moved, and keep angles small until physical travel is verified.
+Sparky startup and `hardware_check.py sensors` suppress SunFounder's constructor
+centering writes to camera servos P0/P1. Starting a course also leaves camera
+position alone. Explicit look commands still move it; +45 remains the requested
+`look up` angle and requires physical direction verification. Initialization
+still resets the HAT MCU and centers steering, so it cannot guarantee the camera
+holds torque through the reset. Other bench sections and the standalone traffic
+driver still use normal initialization. Recheck the mapping if plugs are moved.
 
 ## Hardware checks before the road demo
 
