@@ -102,6 +102,8 @@ class VoiceCommands(unittest.TestCase):
         self.assertEqual(course.decide(forward, 60).angle, 0)
         self.assertEqual(course.decide(forward, 39).angle, 30)
         self.assertEqual(course.decide(forward, 20).angle, 30)
+        for _ in range(4):
+            self.assertEqual(course.decide(forward, 42).angle, 30)
         self.assertEqual(course.decide(forward, 60).angle, 30)
         self.assertEqual(course.decide(forward, 60).angle, 30)
         self.assertEqual(course.decide(forward, 60).angle, 0)

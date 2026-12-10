@@ -132,7 +132,7 @@ class FreeCourse:
             self.phase = 'turn'
             self.clear_samples = 0
         elif self.phase == 'turn':
-            self.clear_samples += 1
+            self.clear_samples = self.clear_samples + 1 if distance >= 45 else 0
             if self.clear_samples >= 3:
                 self.phase = 'cruise'
                 self.clear_samples = 0

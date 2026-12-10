@@ -4,8 +4,13 @@
 
 Sparky and the automatic floor trials now use `continuous_drive.py` rather than
 stopping after every 0.1-second pulse. Repeated clear decisions renew forward
-motion; motor/steering commands are sent only when speed/angle changes. Speeds
-remain 12 straight and 10 turning. Pin mappings and camera position are unchanged.
+motion. Startup uses speed 8, rising toward 12 straight/10 turning at 8 command
+units per second; these units are not measured cm/sec. Slowdowns and stops are
+immediate. Steering while moving changes at up to 90 degrees/sec rather than
+jumping directly from zero to 30 degrees. Steering is positioned before a
+stopped start. Each angle change also refreshes SunFounder's `forward()` call,
+which computes the rear-wheel differential from steering angle. Pin mappings
+and camera position are unchanged.
 
 A separate software watchdog checks about every 10 ms and stops motion when
 the main loop has not renewed its 200 ms deadline, camera data reaches 750 ms
@@ -102,7 +107,8 @@ Commands (say the wake phrase and command together):
   ultrasonic stops remain enabled. Navigation follows SunFounder's
   [official obstacle avoidance example](https://github.com/sunfounder/picar-x/blob/2.1.x/example/4.avoiding_obstacles.py):
   straight at 40 cm or more, steer right at 20–40 cm. After turning, three
-  consecutive clear readings are required to straighten. Invalid readings
+  consecutive readings of at least 45 cm are required to straighten, reducing
+  chatter around the 40 cm boundary. Invalid readings
   stop movement and reset clear confirmation without permanently blocking the
   course. Below 20 cm it stops; unlike the vendor example, it does not reverse
   without rear clearance sensing. Speeds remain 12 straight/10 turning rather

@@ -17,6 +17,8 @@ class ContinuousDrive(threading.Thread):
         self.unreported = 0.0
         self.speed = self.angle = None
         self.error = None
+        self.last_command_time = self.last_time
+        self.ramped_speed = 0.0
 
     def _account(self, now):
         if self.active:
@@ -31,6 +33,7 @@ class ContinuousDrive(threading.Thread):
             finally:
                 self.active = False
                 self.speed = None
+                self.ramped_speed = 0.0
 
     def stop(self):
         with self.lock:
@@ -57,13 +60,29 @@ class ContinuousDrive(threading.Thread):
             # deadline can expire sooner. The watchdog runs independently of sonar.
             self.expires = min(now + 0.2, captured + 0.75, deadline)
             try:
-                if self.angle != decision.angle:
-                    self.car.set_dir_servo_angle(decision.angle)
-                    self.angle = decision.angle
-                if not self.active or self.speed != decision.speed:
-                    self.car.forward(decision.speed)
-                self.speed = decision.speed
+                dt = max(0, now - self.last_command_time)
+                if not self.active:
+                    angle = decision.angle  # Position steering before starting.
+                    self.ramped_speed = min(8, decision.speed)
+                else:
+                    # Limit steering change to 90 degrees/sec. Slowdowns are
+                    # immediate; only acceleration is ramped (8 speed units/sec).
+                    delta = decision.angle - self.angle
+                    step = min(abs(delta), 90 * dt)
+                    angle = self.angle + math.copysign(step, delta)
+                    self.ramped_speed = min(decision.speed, self.ramped_speed + 8 * dt)
+                speed = max(1, min(decision.speed, round(self.ramped_speed)))
+                steering_changed = self.angle != angle
+                if steering_changed:
+                    self.car.set_dir_servo_angle(angle)
+                    self.angle = angle
+                if not self.active or self.speed != speed or steering_changed:
+                    # SunFounder forward() computes rear-wheel differential
+                    # speeds from the current steering angle. Refresh on turns.
+                    self.car.forward(speed)
+                self.speed = speed
                 self.active = True
+                self.last_command_time = now
             except Exception:
                 self.car.stop()
                 self.active = False
