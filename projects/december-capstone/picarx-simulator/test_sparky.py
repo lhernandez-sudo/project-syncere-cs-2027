@@ -1,0 +1,75 @@
+import unittest
+from types import SimpleNamespace
+from pathlib import Path
+from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse
+from traffic_driver import Decision
+
+
+class VoiceCommands(unittest.TestCase):
+    def test_wake_phrase_required_for_motion(self):
+        self.assertIsNone(command_from_text('start driving'))
+        self.assertIsNone(command_from_text('hey sparky do not start driving'))
+        self.assertIsNone(command_from_text('someone said hey sparky start driving'))
+        self.assertEqual(command_from_text('Hey Sparky, start driving!'), 'guided')
+        self.assertEqual(command_from_text('Hey Sparky, guided course'), 'guided')
+        self.assertEqual(command_from_text('Hey Sparky, free course'), 'free')
+        self.assertEqual(command_from_text('Hey Sparky stop'), 'stop')
+        self.assertIsNone(command_from_text('free course'))
+
+    def test_stop_overrides_motion_without_wake_phrase(self):
+        self.assertEqual(command_from_text('stop'), 'stop')
+        self.assertEqual(command_from_text('hey sparky start driving stop'), 'stop')
+        self.assertIsNone(command_from_text('stopping'))
+
+    def test_camera_and_scan(self):
+        self.assertEqual(command_from_text('hey sparky look up'), 'up')
+        self.assertEqual(command_from_text('hey sparky look ahead'), 'ahead')
+        self.assertEqual(command_from_text('hey sparky what do you see'), 'scan')
+
+    def test_distant_and_side_people_do_not_block(self):
+        def person(box):
+            return SimpleNamespace(label='human', box=box)
+        self.assertFalse(person_in_path([person((0.45, 0.4, 0.55, 0.7))]))
+        self.assertFalse(person_in_path([person((0, 0.1, 0.2, 1))]))
+        self.assertTrue(person_in_path([person((0.35, 0.1, 0.65, 0.95))]))
+        self.assertTrue(person_in_path([person((0.2, 0.6, 0.8, 1))]))
+        self.assertFalse(person_in_path([]))
+
+    def test_free_course_does_not_need_road_file(self):
+        missing = Path('nonexistent-sparky-calibration.json')
+        self.assertIsNone(load_course_calibration(missing, 'free'))
+        with self.assertRaises(FileNotFoundError):
+            load_course_calibration(missing, 'guided')
+
+    def test_free_detour_and_return(self):
+        course = FreeCourse()
+        forward = Decision(12, 0, 'clear')
+        self.assertEqual(course.decide(forward, 40).angle, -25)
+        course.record_motion(0.4)
+        self.assertEqual(course.decide(forward, 60).angle, 0)
+        course.record_motion(1.0)
+        self.assertEqual(course.decide(forward, 60).angle, 25)
+        course.record_motion(0.4)
+        self.assertEqual(course.decide(forward, 60), forward)
+        self.assertEqual(course.phase, 'cruise')
+
+    def test_stop_rules_override_detour_and_do_not_advance(self):
+        course = FreeCourse()
+        forward = Decision(12, 0, 'clear')
+        course.decide(forward, 40)
+        for reason in ('human', 'stop sign', 'invalid sonar', 'too close'):
+            stop = Decision(0, 0, reason)
+            self.assertEqual(course.decide(stop, 40), stop)
+        self.assertEqual(course.elapsed, 0)
+
+    def test_blocked_detour_latches_stop(self):
+        course = FreeCourse()
+        forward = Decision(12, 0, 'clear')
+        course.decide(forward, 40)
+        course.record_motion(1.2)
+        self.assertEqual(course.decide(forward, 40).speed, 0)
+        self.assertEqual(course.decide(forward, 100).speed, 0)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -1,5 +1,124 @@
 # PiCar-X classroom connection kit
 
+## Sparky: Project SYNCERE voice controller
+
+`../sparky.py` is the master controller. It owns the real car, camera and
+offline Vosk microphone listener; do not run a second driving/preview program
+at the same time. No audio recordings are saved or sent to a cloud service.
+The initial model/package download needs internet. Python 3.13 on this Pi
+still needs an actual install/recognition test; local tests cover command parsing.
+
+For guided course, first calibrate the printed road with `traffic_driver.py --calibrate` as the
+normal Pi user so `~/picarx-traffic-calibration.json` exists. If you calibrated
+using sudo, pass that file's actual path instead; sudo may have saved it under
+`/root`. From the simulator directory, install the boot listener:
+
+```bash
+bash classroom-setup/install-sparky.sh
+sudo journalctl -u sparky -f
+```
+
+The installer enables `sparky.service` immediately and at future boots in
+**preview mode**: motors stay stopped even after a start command. It requires
+the USB capture device `plughw:CARD=Device,DEV=0`; use `arecord -l` to verify
+the card name if the microphone changes. Initialization can center servos,
+so support the car with wheels raised for the first startup test.
+
+Commands (say the wake phrase and command together):
+
+- **Hey Sparky, guided course**: starts a maximum 30-second printed-road
+  session with road tracking, person yielding, stop signs and ultrasonic stops.
+  Refuses to start if road calibration is missing or invalid.
+- **Hey Sparky, free course**: starts a maximum 30-second obstacle-detour
+  session without floor tracking/calibration; person yielding, stop signs and
+  ultrasonic stops remain enabled. At less than 45 cm, it attempts a slow
+  left-hand detour, passes forward after sonar clears to 55 cm, then turns
+  right toward its previous heading. It stops at 20 cm or an invalid echo.
+  If the turn cannot find clearance within 1.2 seconds of commanded movement,
+  or a second object blocks the passing/return phases, it latches stopped until
+  a new course command. People and signs override every detour phase.
+  Use a flat floor with verified space on the left: forward sonar cannot
+  measure side clearance or confirm the rear has cleared the box. Timed turns
+  need physical tuning for the actual speed, surface and obstacle size. This
+  is not room mapping, stair detection or guaranteed collision avoidance.
+- **Hey Sparky, start driving**: alias for guided course.
+- **Stop**: cancels without a wake phrase, including partial recognition.
+- **Hey Sparky, what do you see**: stops, scans and prints the label in logs.
+- **Hey Sparky, look up**: stops and sets physical elevation to 45 degrees.
+- **Hey Sparky, look ahead**: stops and sets elevation to zero.
+
+Unknown speech does nothing. Microphone capture failure stops the controller;
+restarts boot stopped and never resume a previous driving command. Silence
+does not authorize motion, but an already requested session can run until its
+30-second limit. Human/sign/ultrasonic rules remain active in both modes;
+road tracking applies only to guided course.
+Speech recognition can miss commands: it is not an emergency-stop system.
+Keep the HAT power switch accessible and supervise all physical driving.
+
+After stopped recognition tests and road calibration pass, stop the service
+and test a foreground run with wheels raised:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python sparky.py --drive \
+  --voice-model "$HOME/.local/share/sparky/vosk-model-small-en-us-0.15" \
+  --calibration "$HOME/picarx-traffic-calibration.json"
+```
+
+Ctrl+C stops this foreground controller. To enable motion-capable listening
+at boot after supervised tests, use `sudo systemctl edit --full sparky` and
+append `--drive` to its existing `ExecStart` line. Then run
+`sudo systemctl daemon-reload` and `sudo systemctl restart sparky`.
+It still boots stopped and waits for the wake command. To disable all startup
+listening: `sudo systemctl disable --now sparky`.
+
+## Camera orientation on Louie's current car
+
+### Person proximity for this small car
+
+The car is approximately 5 inches wide and 12 inches long. Guided course uses a
+30 cm ultrasonic gap (about one car length); free course starts detouring at
+45 cm and stops at 20 cm. A person elsewhere in the frame
+no longer automatically stops Sparky: a fresh person box must overlap the
+central 40% of the image, reach the lower 35%, and occupy at least 55% of image
+height or 35% of image width (to account for a nearby cropped person).
+Relevant person detections retain the traffic controller's one-second clear
+hold. The scanner's broad person label is printed but does not override this
+filter. This change applies to `sparky.py`; the standalone `traffic_driver.py`
+retains its original person behavior.
+
+These are uncalibrated image thresholds, NOT metric person distances or a
+guarantee that someone ten feet away is ignored. Camera tilt, person height,
+occlusion and lens field of view affect them. Test near/far and crossing people
+at the actual 45-degree pose with motors disabled before floor driving.
+`--person-min-height` adjusts the height threshold; the width condition remains.
+The ultrasonic sensor cannot identify which object returned an echo and
+does not cover the whole car width. Do not rely on it alone for pedestrians.
+
+Verified December 9, 2026: the camera pan and tilt servo connections are
+swapped relative to the SunFounder API names. Keep this mapping when preparing
+the autonomous driving script unless the physical wiring is changed:
+
+| Intended physical motion | Method on this car |
+| --- | --- |
+| Tilt up/down | `car.set_cam_pan_angle(angle)` |
+| Look left/right | `car.set_cam_tilt_angle(angle)` |
+
+Louie confirmed that `car.set_cam_pan_angle(15)` tilts the camera upward;
+the subsequently requested startup elevation is **45 degrees**.
+The stop sign is approximately **12 inches (30.5 cm) above the ground**.
+Use the requested +45 degrees in Sparky, then verify the sign is visible at
+the intended approach distance while retaining a useful view of the road.
+Sign height alone does not determine the required angle.
+
+For the autonomous script, initialize the real `Picarx` instance, stop the
+motors, then apply the camera angle **after initialization**, which can center
+the servos. Put this hardware mapping behind a clearly named helper such as
+`set_camera_elevation()` so student code uses the physical action rather than
+the swapped API name. This is a documented requirement; the driving script has
+not yet been changed to apply it automatically. Recheck the mapping if plugs
+are moved, and keep angles small until physical travel is verified.
+
 ## Hardware checks before the road demo
 
 From `~/project-syncere-cs-2027/projects/december-capstone/picarx-simulator`

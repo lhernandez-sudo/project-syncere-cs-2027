@@ -1,0 +1,261 @@
+"""Project SYNCERE: offline voice control. Boots stopped; --drive enables motion."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import queue
+import re
+import select
+import signal
+import subprocess
+import threading
+import time
+
+from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
+                            road_status, validate_calibration)
+
+
+def command_from_text(text: str) -> str | None:
+    words = re.sub(r'[^a-z ]', ' ', text.lower()).split()
+    if 'stop' in words:
+        return 'stop'
+    phrase = ' '.join(words)
+    if not phrase.startswith('hey sparky '):
+        return None
+    return {'guided course': 'guided', 'free course': 'free',
+            'start driving': 'guided', 'look up': 'up',
+            'look ahead': 'ahead', 'what do you see': 'scan'}.get(phrase[11:])
+
+
+def person_in_path(detections, minimum_height: float = 0.55) -> bool:
+    """Image-space proximity heuristic, not a measured distance to a person.
+
+    Use fresh boxes, not the scanner's broad person label/hold. A nearby cropped
+    person may be wide rather than tall. Ultrasonic protection remains separate.
+    Thresholds must be checked at the actual 45-degree camera pose.
+    """
+    for detection in detections:
+        left, top, right, bottom = detection.box
+        if (detection.label == 'human' and right >= 0.30 and left <= 0.70
+                and bottom >= 0.65
+                and (bottom - top >= minimum_height or right - left >= 0.35)):
+            return True
+    return False
+
+
+def load_course_calibration(path: Path, mode: str):
+    """Free course requires no printed road; guided course must have calibration."""
+    if mode == 'free':
+        return None
+    return validate_calibration(json.loads(path.read_text()))
+
+
+class FreeCourse:
+    """Bounded left-hand detour, timed by actual commanded movement.
+
+    Forward sonar cannot prove side clearance. Use only a supervised open floor.
+    Timing is a tunable demo approximation, not odometry or route planning.
+    """
+    def __init__(self):
+        self.phase = 'cruise'
+        self.elapsed = 0.0
+        self.turn_time = 0.0
+
+    def record_motion(self, seconds: float):
+        if self.phase not in ('cruise', 'blocked'):
+            self.elapsed += seconds
+
+    def decide(self, base: Decision, distance: float) -> Decision:
+        if self.phase == 'blocked':
+            return Decision(0, 0, 'Free course: detour blocked; reposition and request a new course')
+        # Person, stop-sign and invalid/too-close sonar decisions always win.
+        if not math.isfinite(distance) or distance <= 0 or base.speed == 0:
+            return base
+        if self.phase == 'cruise' and distance < 45:
+            self.phase, self.elapsed = 'turn_out', 0.0
+        if self.phase == 'turn_out':
+            if distance >= 55 and self.elapsed >= 0.3:
+                self.turn_time = self.elapsed
+                self.phase, self.elapsed = 'pass', 0.0
+            elif self.elapsed >= 1.2:
+                self.phase = 'blocked'
+                return Decision(0, 0, 'Free course: no clear detour found; stopped')
+        if self.phase == 'pass' and self.elapsed >= 1.0:
+            self.phase, self.elapsed = 'turn_back', 0.0
+        if self.phase == 'turn_back' and self.elapsed >= self.turn_time:
+            self.phase, self.elapsed = 'cruise', 0.0
+        if self.phase in ('pass', 'turn_back') and distance < 45:
+            self.phase = 'blocked'
+            return Decision(0, 0, 'Free course: second obstacle during detour; stopped')
+        if self.phase == 'cruise':
+            return base
+        angle = {'turn_out': -25, 'pass': 0, 'turn_back': 25}[self.phase]
+        return Decision(min(base.speed, 10), angle, f'Free course detour: {self.phase}')
+
+
+class VoiceInput(threading.Thread):
+    """No audio files are retained. A stalled/disconnected microphone stops driving."""
+    def __init__(self, model, device, events, halted, shutdown):
+        super().__init__(daemon=True)
+        self.model, self.device, self.events = model, device, events
+        self.halted, self.shutdown = halted, shutdown
+        self.process = None
+
+    def run(self):
+        try:
+            from vosk import Model, KaldiRecognizer
+            recognizer = KaldiRecognizer(Model(str(self.model)), 16000)
+            self.process = subprocess.Popen(
+                ['arecord', '-q', '-D', self.device, '-t', 'raw', '-f',
+                 'S16_LE', '-r', '16000', '-c', '1'], stdout=subprocess.PIPE)
+            self.events.put('ready')
+            last_audio = time.monotonic()
+            while not self.shutdown.is_set():
+                if not select.select([self.process.stdout], [], [], 0.2)[0]:
+                    if time.monotonic() - last_audio > 3:
+                        raise RuntimeError('Microphone stalled')
+                    continue
+                data = os.read(self.process.stdout.fileno(), 4000)
+                if not data:
+                    raise RuntimeError('Microphone disconnected or capture failed')
+                last_audio = time.monotonic()
+                final = recognizer.AcceptWaveform(data)
+                result = json.loads(recognizer.Result() if final else recognizer.PartialResult())
+                text = result.get('text' if final else 'partial', '')
+                command = command_from_text(text)
+                if command == 'stop':
+                    self.halted.set()  # Partial recognition can stop immediately.
+                if final and command:
+                    self.events.put(command)
+        except Exception as error:
+            self.halted.set()
+            self.events.put(('error', str(error)))
+        finally:
+            if self.process is not None:
+                self.process.terminate()
+                self.process.wait(timeout=3)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--drive', action='store_true', help='Enable supervised motor pulses')
+    parser.add_argument('--device', default='plughw:CARD=Device,DEV=0')
+    parser.add_argument('--voice-model', type=Path, required=True)
+    parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
+    parser.add_argument('--camera-elevation', type=int, default=45)
+    parser.add_argument('--person-min-height', type=float, default=0.55,
+                        help='Minimum normalized person height for camera yielding')
+    args = parser.parse_args()
+    if not 0 <= args.camera_elevation <= 45:
+        parser.error('Use an elevation between 0 and 45 degrees on this assembly.')
+    if not 0.2 <= args.person_min_height <= 0.9:
+        parser.error('Use a person height fraction between 0.2 and 0.9.')
+    from picarx import Picarx
+    car = Picarx()
+    car.stop()
+    shutdown, halted = threading.Event(), threading.Event()
+    halted.set()
+    events = queue.Queue()
+    scanner = voice = None
+    def stop_service(*_):
+        halted.set()
+        shutdown.set()
+    signal.signal(signal.SIGTERM, stop_service)
+    signal.signal(signal.SIGINT, stop_service)
+    try:
+        # On Louie's car the PAN API physically controls camera elevation.
+        car.set_cam_pan_angle(args.camera_elevation)
+        calibration = None  # Guided calibration is loaded only when requested.
+        if not args.voice_model.is_dir():
+            raise ValueError('Install the Vosk voice model first.')
+        import torch
+        from camera_scanner import CameraScanner
+        torch.set_num_threads(2)
+        scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=480)
+        scanner.open_camera('picamera2')
+        voice = VoiceInput(args.voice_model, args.device, events, halted, shutdown)
+        voice.start()
+        ready, deadline = False, 0.0
+        mode = 'guided'
+        rules = TrafficRules(speed=12)
+        free_course = FreeCourse()
+        print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
+        while not shutdown.is_set():
+            car.stop()
+            while not events.empty():
+                command = events.get_nowait()
+                if isinstance(command, tuple):
+                    raise RuntimeError(command[1])
+                if command == 'ready':
+                    ready = True
+                    print('LISTENING: Hey Sparky, guided course / free course / stop', flush=True)
+                elif command == 'stop':
+                    halted.set()
+                    print('STOPPED', flush=True)
+                elif command in ('guided', 'free') and ready:
+                    halted.set()
+                    try:
+                        calibration = load_course_calibration(args.calibration, command)
+                    except (OSError, ValueError, TypeError) as error:
+                        print(f'Cannot start guided course: {error}. Calibrate the printed road first.', flush=True)
+                        continue
+                    mode = command
+                    car.set_cam_pan_angle(args.camera_elevation)
+                    halted.clear()
+                    deadline = time.monotonic() + 30
+                    rules = TrafficRules(speed=12, stop_cm=20 if mode == 'free' else 30)
+                    free_course = FreeCourse()
+                    print(f'RUN {mode}: maximum 30 seconds; say STOP to cancel.', flush=True)
+                elif command in ('up', 'ahead'):
+                    halted.set()
+                    car.set_cam_pan_angle(args.camera_elevation if command == 'up' else 0)
+                elif command == 'scan':
+                    halted.set()
+                    print('I see:', scanner.scan(), flush=True)
+            if halted.is_set() or time.monotonic() >= deadline:
+                halted.set()
+                shutdown.wait(0.05)
+                continue
+            # Camera inference happens with motors stopped.
+            label = scanner.scan()
+            human = person_in_path(scanner.last_detections, args.person_min_height)
+            sign = label == 'stop sign' or any(
+                d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
+                * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area
+                for d in scanner.last_detections)
+            distance = read_distance(car)
+            road = road_status(car.get_grayscale_data(), calibration) if calibration is not None else None
+            decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
+            if mode == 'free':
+                decision = free_course.decide(decision, distance)
+            print(f'{mode}: camera={label}, nearby_person={human}, distance={distance}cm; '
+                  f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
+            if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()
+                    and time.monotonic() + 0.06 < deadline
+                    and read_distance(car) >= rules.stop_cm
+                    and (calibration is None or road_status(car.get_grayscale_data(), calibration) == road)):
+                try:
+                    car.set_dir_servo_angle(decision.angle)
+                    car.forward(decision.speed)
+                    started = time.monotonic()
+                    halted.wait(0.06)
+                    moved = min(0.06, time.monotonic() - started)
+                    rules.record_motion(moved)
+                    if mode == 'free':
+                        free_course.record_motion(moved)
+                finally:
+                    car.stop()
+            shutdown.wait(0.02)
+    finally:
+        shutdown.set()
+        halted.set()
+        car.stop()
+        if voice is not None:
+            voice.join(timeout=4)
+        if scanner is not None:
+            scanner.close()
+
+
+if __name__ == '__main__':
+    main()
