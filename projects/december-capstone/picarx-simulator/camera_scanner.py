@@ -91,7 +91,7 @@ class CameraScanner:
             detections.append(Detection(label, confidence, tuple(box)))
         custom_box = self.handmade_sign.detect(frame)
         if custom_box is not None:
-            detections.append(Detection('stop sign', self.handmade_sign.last_score, custom_box, 'reference'))
+            detections.append(Detection('stop sign', self.handmade_sign.last_score, custom_box, self.handmade_sign.source))
         self.last_detections = detections
         return detections
 

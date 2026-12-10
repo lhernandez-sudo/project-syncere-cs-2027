@@ -1,4 +1,4 @@
-"""Match cropped classroom-sign references using denoised SIFT + RANSAC.
+"""Recognize the classroom sign with optional local weights or image references.
 
 Optional supplement to YOLO. No reference means disabled, not an error.
 Reference files stay on the Pi outside Git. No motors or camera initialization.
@@ -8,16 +8,29 @@ from pathlib import Path
 
 
 DEFAULT_REFERENCE = Path('/home/louie/.local/share/sparky/stop-sign/reference.jpg')
+DEFAULT_MODEL = DEFAULT_REFERENCE.with_name('handmade-stop-sign.pt')
 
 
 class HandmadeStopSign:
     def __init__(self, reference=None):
         self.path = Path(reference or os.environ.get('SPARKY_SIGN_REFERENCE', str(DEFAULT_REFERENCE)))
+        self.source = 'reference'
+        self.learned_model = None
+        model_path = Path(os.environ.get('SPARKY_SIGN_MODEL', str(DEFAULT_MODEL)))
+        if reference is None and model_path.is_file():
+            from ultralytics import YOLO
+            self.learned_model = YOLO(str(model_path))
+            if set(self.learned_model.names.values()) != {'handmade stop sign'}:
+                raise ValueError('Custom model must contain only the handmade stop sign class.')
+            self.path = model_path
+            self.source = 'custom model'
         self.enabled = self.path.is_file()
         self.last_inliers = 0
         self.last_score = 0.0
         self.last_matches = 0
         if not self.enabled:
+            return
+        if self.learned_model is not None:
             return
         import cv2
         self.cv = cv2
@@ -47,6 +60,18 @@ class HandmadeStopSign:
         self.last_score = 0.0
         self.last_matches = 0
         if not self.enabled:
+            return None
+        if self.learned_model is not None:
+            result = self.learned_model.predict(frame, imgsz=320, conf=0.55,
+                                                device='cpu', verbose=False)[0]
+            boxes = result.boxes
+            candidates = list(zip(boxes.conf.tolist(), boxes.xyxyn.tolist()))
+            for confidence, box in sorted(candidates, reverse=True):
+                left, top, right, bottom = box
+                if 0 <= left < right <= 1 and 0 <= top < bottom <= 1:
+                    if (right-left) * (bottom-top) >= 0.005:
+                        self.last_score = confidence
+                        return tuple(box)
             return None
         import numpy as np
         cv = self.cv

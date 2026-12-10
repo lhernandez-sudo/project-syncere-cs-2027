@@ -1,7 +1,10 @@
 import tempfile
+import os
+import sys
 from pathlib import Path
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 
 import cv2
 import numpy as np
@@ -10,6 +13,26 @@ from camera_scanner import CameraScanner
 
 
 class ReferenceSignTests(unittest.TestCase):
+    def test_trained_model_output_is_shared_stop_signal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'test.pt'
+            path.write_bytes(b'fake model; loader mocked')
+            model = Mock(names={0: 'handmade stop sign'})
+            boxes = Mock()
+            boxes.conf.tolist.return_value = [0.8]
+            boxes.xyxyn.tolist.return_value = [[0.2, 0.1, 0.5, 0.5]]
+            model.predict.return_value = [Mock(boxes=boxes)]
+            with patch.dict(os.environ, {'SPARKY_SIGN_MODEL': str(path)}), patch.dict(
+                    sys.modules, {'ultralytics': SimpleNamespace(YOLO=lambda _: model)}):
+                detector = HandmadeStopSign()
+            self.assertEqual(detector.source, 'custom model')
+            self.assertEqual(detector.detect(np.zeros((480, 640, 3), dtype=np.uint8)),
+                             (0.2, 0.1, 0.5, 0.5))
+            self.assertEqual(detector.last_score, 0.8)
+            boxes.conf.tolist.return_value = []
+            boxes.xyxyn.tolist.return_value = []
+            self.assertIsNone(detector.detect(np.zeros((480, 640, 3), dtype=np.uint8)))
+
     def test_missing_reference_is_disabled(self):
         detector = HandmadeStopSign(Path(tempfile.gettempdir()) / 'no-sparky-reference-here.jpg')
         self.assertFalse(detector.enabled)
@@ -42,13 +65,20 @@ class ReferenceSignTests(unittest.TestCase):
         boxes.conf.tolist.return_value = []
         boxes.xyxyn.tolist.return_value = []
         scanner.model.predict.return_value = [Mock(boxes=boxes)]
-        scanner.handmade_sign = Mock(last_score=0.9)
+        scanner.handmade_sign = Mock(last_score=0.9, source='reference')
         scanner.handmade_sign.detect.return_value = (0.2, 0.1, 0.5, 0.5)
         scanner.person_until = scanner.sign_until = -1
         scanner.person_hold, scanner.sign_hold, scanner.minimum_sign_area = 0.8, 0.4, 0.005
         detections = scanner.detect_frame(np.zeros((480, 640, 3), dtype=np.uint8))
         self.assertEqual(detections[0].source, 'reference')
         self.assertEqual(scanner.select_label(detections, 10), 'stop sign')
+        scanner.model.names = {0: 'person'}
+        boxes.cls.tolist.return_value = [0]
+        boxes.conf.tolist.return_value = [0.9]
+        boxes.xyxyn.tolist.return_value = [[0.3, 0.1, 0.7, 0.9]]
+        detections = scanner.detect_frame(np.zeros((480, 640, 3), dtype=np.uint8))
+        self.assertEqual({d.label for d in detections}, {'human', 'stop sign'})
+        self.assertEqual(scanner.select_label(detections, 11), 'human')
 
 
 if __name__ == '__main__':

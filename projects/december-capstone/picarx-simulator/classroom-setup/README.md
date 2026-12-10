@@ -2,6 +2,26 @@
 
 ## Recognizing the handmade classroom stop sign
 
+A locally trained one-class detector can be installed at
+`/home/louie/.local/share/sparky/stop-sign/handmade-stop-sign.pt` using
+`sudo ./.camera-venv/bin/python install_sign_model.py /path/to/best.pt` with
+Sparky stopped. The installer verifies the class name `handmade stop sign`.
+The shared scanner automatically prefers that model over photo-feature matching
+when it is installed, running at 320 pixels and a 0.55 detection threshold.
+It supplements, rather than replaces, YOLO's normal person/stop-sign detector.
+Both courses, trials and preview receive the same stop-sign detections.
+`SPARKY_SIGN_MODEL` can override the local path. This optional model is not
+downloaded or activated automatically by a code update.
+
+`train_handmade_sign.py --data /path/to/dataset.yaml --output /private/training`
+is an instructor tool for local CPU fine-tuning. Label real sign boxes and
+sign-absent frames, reserve unseen images for validation, and review false
+positives/negatives at the actual 0.55 threshold. Validation frames from one
+capture sequence are not independent evidence across rooms or lighting.
+Training callbacks for external tracking/upload integrations are disabled;
+captured images and generated weights remain outside Git. On-Pi inference
+latency must fit the existing freshness watchdog before motor operation.
+
 The shared `CameraScanner` can supplement YOLO with denoised SIFT feature matching and
 RANSAC geometry against a deliberately cropped reference photo. This feeds
 the same stop-sign label into guided course, free course, the automatic trials
