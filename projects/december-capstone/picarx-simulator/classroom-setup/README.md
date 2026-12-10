@@ -77,10 +77,22 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ### Quiet voices and microphone sensitivity
 
+Command matching now tolerates small errors in all supported commands. It
+requires a recognizable two-word wake phrase (75% overall similarity and 80%
+similarity for the car name, with Sparkie accepted as a spelling variant),
+then at least 85% command similarity and a 12-point lead over other actions.
+Exact commands bypass the action similarity ranking after the wake check.
+Examples: "a sparky free course", "hey sparkie free courses", and
+"hey sparky look ahed". Unrelated "he's working" is still rejected. Explicit
+negation is rejected. Close spellings of stop can cancel without the wake phrase.
+Fuzzy matching is heuristic and can increase false matches; verify using the
+speech-only diagnostic before physical operation. Voice stop is not a substitute
+for the accessible HAT switch.
+
 Recognition now uses Vosk's focused phrase vocabulary for the supported
 "hey sparky ..." commands, plus `[unk]` for unknown speech. This helps avoid
 open-dictation substitutions such as "he's working". The command parser still
-requires the actual wake phrase; misheard everyday phrases are not aliases for
+requires a recognizable Sparky wake phrase; unrelated everyday phrases are not aliases for
 driving. A constrained vocabulary can still misrecognize noise, so test first
 in the speech-only runner. If Vosk prints an "Ignoring word missing in
 vocabulary" warning for Sparky, retain that output for diagnosis.

@@ -24,7 +24,8 @@ class VoiceCommands(unittest.TestCase):
         self.assertIn('[unk]', VOICE_PHRASES)
         for phrase in VOICE_PHRASES[:-1]:
             self.assertIsNotNone(command_from_text(phrase))
-        for phrase in ("he's working free course", "he's forty three course", 'a sparky free course'):
+        self.assertEqual(command_from_text('a sparky free course'), 'free')
+        for phrase in ("he's working free course", "he's forty three course"):
             self.assertIsNone(command_from_text(phrase))
 
     def test_startup_stops_before_setting_camera_to_45(self):

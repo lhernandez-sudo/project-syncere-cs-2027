@@ -18,6 +18,7 @@ from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
 from ultrasonic_reader import navigation_distance
 from continuous_drive import ContinuousDrive
 from voice_audio import amplify_pcm16
+from voice_commands import match_command
 
 
 VOICE_PHRASES = (
@@ -34,15 +35,7 @@ def make_voice_recognizer(model, factory):
 
 
 def command_from_text(text: str) -> str | None:
-    words = re.sub(r'[^a-z ]', ' ', text.lower()).split()
-    if 'stop' in words:
-        return 'stop'
-    phrase = ' '.join(words)
-    if not phrase.startswith('hey sparky '):
-        return None
-    return {'guided course': 'guided', 'free course': 'free',
-            'start driving': 'guided', 'look up': 'up',
-            'look ahead': 'ahead', 'what do you see': 'scan'}.get(phrase[11:])
+    return match_command(text)
 
 
 def create_car(factory):
