@@ -3,14 +3,19 @@ import os
 import sys
 import threading
 import queue
-from unittest.mock import patch
+from unittest.mock import patch, Mock, call
 from types import SimpleNamespace
 from pathlib import Path
-from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car, CameraWorker
+from sparky import command_from_text, person_in_path, load_course_calibration, FreeCourse, create_car, CameraWorker, prepare_startup_camera
 from traffic_driver import Decision
 
 
 class VoiceCommands(unittest.TestCase):
+    def test_startup_stops_before_setting_camera_to_45(self):
+        car = Mock()
+        prepare_startup_camera(car)
+        self.assertEqual(car.mock_calls, [call.stop(), call.set_cam_pan_angle(45)])
+
     def test_camera_freshness_and_fault_stop(self):
         shutdown, halted = threading.Event(), threading.Event()
         events = queue.Queue()

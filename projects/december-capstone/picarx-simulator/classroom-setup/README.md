@@ -180,16 +180,19 @@ the autonomous driving script unless the physical wiring is changed:
 | Look left/right | `car.set_cam_tilt_angle(angle)` |
 
 Louie confirmed that `car.set_cam_pan_angle(15)` tilts the camera upward;
-the subsequently requested explicit `look up` elevation is **45 degrees**.
+the requested Sparky startup and explicit `look up` elevation is **45 degrees**.
 The stop sign is approximately **12 inches (30.5 cm) above the ground**.
 If using the requested +45-degree look command, verify the sign is visible at
 the intended approach distance while retaining a useful view of the road.
 Sign height alone does not determine the required angle.
 
-Sparky startup and `hardware_check.py sensors` suppress SunFounder's constructor
-centering writes to camera servos P0/P1. Starting a course also leaves camera
-position alone. Explicit look commands still move it; +45 remains the requested
-`look up` angle and requires physical direction verification. Initialization
+Sparky and `hardware_check.py sensors` suppress SunFounder's constructor
+centering writes to camera servos P0/P1. Sparky then explicitly stops the motors
+and sets physical camera elevation through `set_cam_pan_angle(45)` before
+opening the camera or starting voice recognition. This happens at every service
+start, restart and boot; `--camera-elevation` can override the default.
+The sensor-only bench test still leaves camera position alone. Starting a course
+does not reset the angle. Explicit look commands still move it. Initialization
 still resets the HAT MCU and centers steering, so it cannot guarantee the camera
 holds torque through the reset. Other bench sections and the standalone traffic
 driver still use normal initialization. Recheck the mapping if plugs are moved.

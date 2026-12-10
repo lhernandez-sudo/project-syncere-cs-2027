@@ -78,6 +78,12 @@ def create_car(factory):
         os.getlogin = original
 
 
+def prepare_startup_camera(car, elevation: int = 45):
+    """Stop first, then aim upward using this car's swapped pan/tilt wiring."""
+    car.stop()
+    car.set_cam_pan_angle(elevation)
+
+
 def person_in_path(detections, minimum_height: float = 0.55) -> bool:
     """Image-space proximity heuristic, not a measured distance to a person.
 
@@ -242,7 +248,8 @@ def main():
     signal.signal(signal.SIGINT, stop_service)
     try:
         motors.start()
-        # Preserve camera position; only explicit look commands reposition it.
+        prepare_startup_camera(car, args.camera_elevation)
+        print(f'Startup camera elevation: {args.camera_elevation} degrees (physical tilt via pan API)', flush=True)
         calibration = None  # Guided calibration is loaded only when requested.
         if not args.voice_model.is_dir():
             raise ValueError('Install the Vosk voice model first.')
