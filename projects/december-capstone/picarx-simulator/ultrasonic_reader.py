@@ -1,10 +1,31 @@
 """Bounded echo polling across Robot HAT Pin implementations.
 
-Wrap the existing D2/D3 sensor; do not change wiring, reset the HAT, or treat
-missing echoes as clear space. Physical distance checks are still required.
+Wrap the existing D2/D3 sensor without wiring changes or HAT resets. Classify
+complete no-return pulses separately from missing edges. Physical checks remain required.
 """
 import time
 import threading
+import math
+
+
+NO_RETURN_MIN_US = 60000
+NO_RETURN_MAX_US = 85000
+
+
+def navigation_distance(measured_cm, error, pulse_us):
+    """Translate the observed long no-return pulse into an open-space decision.
+
+    400 is a navigation sentinel, NOT a measured 400 cm clearance. Only a
+    complete 60–85 ms pulse qualifies. Missing/stuck edges remain faults.
+    A nonreflective object can also produce no return: this is not proof of
+    obstacle absence. Camera/person/sign checks must remain active.
+    """
+    if math.isfinite(measured_cm) and measured_cm > 0:
+        return measured_cm
+    if (error == 'no_return' and pulse_us is not None and math.isfinite(pulse_us)
+            and NO_RETURN_MIN_US <= pulse_us <= NO_RETURN_MAX_US):
+        return 400.0
+    return -1.0
 
 
 class UltrasonicReader:
@@ -107,6 +128,9 @@ class UltrasonicReader:
                 return -1.0
             duration = end - start
         self.last_pulse_us = round(duration * 1_000_000, 1)
+        if NO_RETURN_MIN_US <= self.last_pulse_us <= NO_RETURN_MAX_US:
+            self.last_error = 'no_return'
+            return -1.0
         distance = duration * 34330 / 2
         if not 2 <= distance <= 400:
             self.last_error = 'pulse_outside_2_to_400_cm'
@@ -117,7 +141,7 @@ class UltrasonicReader:
     def read(self, times=3):
         for _ in range(max(1, min(times, 3))):
             value = self._read()
-            if value > 0:
+            if value > 0 or self.last_error == 'no_return':
                 return value
         return -1.0
 

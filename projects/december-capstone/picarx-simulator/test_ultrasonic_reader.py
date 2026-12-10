@@ -2,10 +2,44 @@ import unittest
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from ultrasonic_reader import UltrasonicReader
+from ultrasonic_reader import UltrasonicReader, navigation_distance
+from traffic_driver import TrafficRules, Observation
 
 
 class EchoTiming(unittest.TestCase):
+    def test_complete_long_pulse_is_no_return_not_edge_fault(self):
+        reader = self.make_reader('silent')
+        reader.callback = Mock()
+        reader._edge_pulse = Mock(return_value=0.07072)
+        self.assertEqual(reader.read(), -1)
+        self.assertEqual(reader.last_error, 'no_return')
+        self.assertEqual(reader._edge_pulse.call_count, 1)
+        self.assertEqual(navigation_distance(-1, reader.last_error, reader.last_pulse_us), 400)
+        reader._edge_pulse = Mock(return_value=0.03)
+        reader.read(times=1)
+        self.assertEqual(reader.last_error, 'pulse_outside_2_to_400_cm')
+        self.assertEqual(navigation_distance(-1, reader.last_error, reader.last_pulse_us), -1)
+
+    def test_faults_never_become_open_space(self):
+        for error in ('no_echo_rising_edge', 'echo_did_not_fall',
+                      'echo_stuck_high_before_trigger', 'pulse_outside_2_to_400_cm', None):
+            self.assertEqual(navigation_distance(-1, error, 70720), -1)
+        for pulse in (None, 0, 30000, 100000, float('nan')):
+            self.assertEqual(navigation_distance(-1, 'no_return', pulse), -1)
+        self.assertEqual(navigation_distance(15, None, 875), 15)
+
+    def test_open_space_preserves_people_stop_sign_and_close_object_stops(self):
+        distance = navigation_distance(-1, 'no_return', 70720)
+        rules = TrafficRules(speed=12, stop_cm=20)
+        self.assertGreater(rules.decide(Observation(False, False, distance, None), 0).speed, 0)
+        self.assertEqual(rules.decide(Observation(True, False, distance, None), 1).speed, 0)
+        # Person hold has expired before a newly encountered sign.
+        self.assertEqual(rules.decide(Observation(False, True, distance, None), 3).speed, 0)
+        self.assertEqual(rules.decide(Observation(False, True, distance, None), 5.9).speed, 0)
+        self.assertGreater(rules.decide(Observation(False, True, distance, None), 6).speed, 0)
+        self.assertEqual(rules.decide(Observation(False, False, 15, None), 7).speed, 0)
+        self.assertEqual(rules.decide(Observation(False, False, -1, None), 8).speed, 0)
+
     def test_lgpio_timestamp_capture_and_cleanup(self):
         class Pin:
             _chip = 4

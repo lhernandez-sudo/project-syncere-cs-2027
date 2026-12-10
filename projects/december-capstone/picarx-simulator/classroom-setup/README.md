@@ -1,5 +1,27 @@
 # PiCar-X classroom connection kit
 
+## Open-space sonar policy
+
+Sparky and `free_course_trials.py` distinguish the complete long pulse observed
+on this car (about 70.7 ms) from GPIO/capture failures. Complete 60–85 ms pulses
+are tagged `no_return` and allow open-space driving; they are not distance
+measurements. The internal 400 cm navigation sentinel only means "do not stop
+for this no-return signal" and is logged separately from measured distance.
+The trial runner's stationary gate accepts these signals as usable input.
+
+Missing rising/falling edges, stuck-high echo, and other out-of-range pulses
+still stop driving. Positive distances retain the existing 20 cm free-course
+stop, 40 cm steering threshold and 30 cm guided-course stop. Person yielding,
+the three-second stop-sign wait, road tracking in guided mode, stale-camera
+stops and voice stop remain active. Device mappings are unchanged.
+
+This policy is based on observed pulse behavior, not automatic sensor-fault
+diagnosis. A disconnected acoustic element or poorly reflecting object can
+also yield no return, so it cannot guarantee obstacle absence. Use supervised
+courses and verify nearby objects are detected before driving. The bench tests
+continue reporting raw no-return values as non-measurements; standalone
+`traffic_driver.py` retains its stricter invalid-distance policy.
+
 ## Automatic free-course trials (separate from startup)
 
 `free_course_trials.py` runs with no prompts: 15 stationary ultrasonic readings,

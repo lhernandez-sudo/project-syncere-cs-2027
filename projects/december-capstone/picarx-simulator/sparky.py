@@ -15,6 +15,7 @@ import time
 
 from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
                             road_status, validate_calibration)
+from ultrasonic_reader import navigation_distance
 
 
 def command_from_text(text: str) -> str | None:
@@ -305,12 +306,15 @@ def main():
                 for d in detections)
             # One bounded measurement, not six serial batches per movement.
             # Any failed attempt still blocks this pulse; the next loop retries.
-            distance = car.ultrasonic.read(times=1)
+            measured = car.ultrasonic.read(times=1)
+            distance = navigation_distance(measured, car.ultrasonic.last_error,
+                                           car.ultrasonic.last_pulse_us)
             road = road_status(car.get_grayscale_data(), calibration) if calibration is not None else None
             decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
-            print(f'{mode}: camera={label}, nearby_person={human}, distance={distance}cm; '
+            print(f'{mode}: camera={label}, nearby_person={human}, measured_distance={measured}cm; '
+                  f'sonar={"OPEN SPACE (no return)" if car.ultrasonic.last_error == "no_return" else distance}; '
                   f'echo={car.ultrasonic.last_error or "OK"}, pulse={car.ultrasonic.last_pulse_us}us; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
             if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()

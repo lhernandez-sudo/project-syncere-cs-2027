@@ -15,6 +15,7 @@ import time
 
 from sparky import create_car, CameraWorker, FreeCourse, person_in_path
 from traffic_driver import TrafficRules, Observation
+from ultrasonic_reader import navigation_distance
 
 
 def main():
@@ -51,11 +52,13 @@ def main():
             started = time.monotonic()
             value = car.ultrasonic.read(times=1)
             report['stationary'].append({'distance_cm': value, 'error': car.ultrasonic.last_error,
+                                         'navigation_distance_cm': navigation_distance(
+                                             value, car.ultrasonic.last_error, car.ultrasonic.last_pulse_us),
                                          'latency_ms': (time.monotonic() - started) * 1000})
             print('Stationary:', value, car.ultrasonic.last_error or 'OK', flush=True)
             shutdown.wait(0.1)
-        if sum(s['distance_cm'] > 0 for s in report['stationary']) < 12:
-            raise RuntimeError('Fewer than 12/15 valid distances; driving trials aborted.')
+        if sum(s['navigation_distance_cm'] > 0 for s in report['stationary']) < 12:
+            raise RuntimeError('Fewer than 12/15 usable echoes/no-return signals; driving trials aborted.')
         torch.set_num_threads(2)
         scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=480)
         scanner.open_camera('picamera2')
@@ -79,18 +82,23 @@ def main():
                     shutdown.wait(0.05)
                     continue
                 captured, label, detections = snapshot
-                distance = car.ultrasonic.read(times=1)
+                measured = car.ultrasonic.read(times=1)
+                distance = navigation_distance(measured, car.ultrasonic.last_error,
+                                               car.ultrasonic.last_pulse_us)
                 human = person_in_path(detections)
                 sign = label == 'stop sign' or any(
                     d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
                     * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area for d in detections)
                 decision = detour.decide(rules.decide(
                     Observation(human, sign, distance, None), time.monotonic()), distance)
-                records.append({'distance_cm': distance, 'echo_error': car.ultrasonic.last_error,
+                records.append({'distance_cm': measured, 'navigation_distance_cm': distance,
+                                'echo_error': car.ultrasonic.last_error,
                                 'pulse_us': car.ultrasonic.last_pulse_us,
                                 'camera_age_ms': (time.monotonic() - captured) * 1000,
                                 'reason': decision.reason, 'commanded_motion_seconds': 0})
-                print(f'Trial {run + 1}: {distance}cm; echo={car.ultrasonic.last_error or "OK"}; '
+                print(f'Trial {run + 1}: measured={measured}cm; '
+                      f'sonar={"OPEN SPACE (no return)" if car.ultrasonic.last_error == "no_return" else distance}; '
+                      f'echo={car.ultrasonic.last_error or "OK"}; '
                       f'pulse={car.ultrasonic.last_pulse_us}us; {decision.reason}', flush=True)
                 if (args.drive and decision.speed and time.monotonic() - captured <= 0.75
                         and not halted.is_set() and not shutdown.is_set()
