@@ -125,6 +125,8 @@ class CameraScanner:
                 camera.configure(camera.create_video_configuration(
                     main={"size": (640, 480), "format": "RGB888"}, buffer_count=2
                 ))
+                from camera_lighting import apply_camera_lighting
+                apply_camera_lighting(camera)
                 # Picamera2 RGB888 captures BGR bytes, as required by OpenCV/YOLO.
                 camera.start()
             except Exception:

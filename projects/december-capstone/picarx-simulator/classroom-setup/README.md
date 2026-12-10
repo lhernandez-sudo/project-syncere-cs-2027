@@ -2,7 +2,7 @@
 
 ## Recognizing the handmade classroom stop sign
 
-The shared `CameraScanner` can supplement YOLO with ORB feature matching and
+The shared `CameraScanner` can supplement YOLO with denoised SIFT feature matching and
 RANSAC geometry against a deliberately cropped reference photo. This feeds
 the same stop-sign label into guided course, free course, the automatic trials
 and camera preview. Normal three-second sign handling and person yielding
@@ -34,13 +34,30 @@ Restart the camera preview and verify `stop sign custom reference` appears
 from approach distances and several angles; also test scenes without the sign.
 Then restart Sparky. Missing references leave YOLO active as before.
 
-The matcher requires at least 15 inlier matches, spatial coverage and a valid
+The matcher requires geometrically consistent feature matches, spatial coverage and a valid
 projected quadrilateral. It compares visual features rather than training a
 new neural model or learning a generic octagon class. Poor lighting, a blurry
 crop, severe angles or a featureless sign can still prevent recognition.
 The displayed reference label is not a calibrated probability. Tests use
 synthetic images; physical sign accuracy and added inference latency need
 on-Pi verification. `SPARKY_SIGN_REFERENCE` can select another local reference.
+
+The first captured set was severely underexposed and noisy. Tests on those
+photos found poor cross-view matching, so a source-frame match alone must not
+be treated as a working calibration. New CSI captures, preview and both courses
+now share center-weighted autoexposure, +2 EV compensation and frame durations
+of 33–100 ms to allow longer exposure. This uses Picamera2 controls rather than
+only digitally brightening already noisy pictures. `SPARKY_CAMERA_EV=0` restores
+neutral compensation for bright rooms; capture also accepts `--exposure-ev 0`.
+The capture tool now records exposure/gain and center brightness metadata.
+Physical exposure and motion-blur behavior still need on-Pi verification.
+Light the sign face directly and avoid placing a bright light behind it.
+
+Feature extraction now denoises and enhances local contrast. At least eight
+geometrically consistent matches, a 65% inlier ratio and spatial coverage are
+required. Up to five optional `reference-*.jpg` angle variants beside the main
+reference can supplement it. These are not automatically learned from uncropped
+room photos. Re-test absent-sign scenes and approach distances before activation.
 
 ## Smooth rear-wheel motion
 
