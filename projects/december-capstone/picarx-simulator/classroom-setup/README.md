@@ -121,6 +121,18 @@ driver still use normal initialization. Recheck the mapping if plugs are moved.
 
 ## Hardware checks before the road demo
 
+For isolated ultrasonic debugging, stop Sparky and run:
+
+```bash
+sudo ./.camera-venv/bin/python sonar_diagnostic.py
+```
+
+This initializes only the D2/D3 ultrasonic pins, not `Picarx`, so it does not
+reset the MCU or move servos. On the installed lgpio driver the reader claims
+echo alerts and measures kernel-timestamped rising/falling edges rather than
+polling Python Pin methods. Output includes backend and raw pulse microseconds.
+The edge path has simulated tests but still requires physical validation.
+
 Sparky, the sensor bench check and the traffic driver wrap the installed sensor
 with `ultrasonic_reader.py`. It reads the existing echo GPIO directly when
 exposed, otherwise uses the installed Pin's public `value()` method. It waits

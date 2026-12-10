@@ -1,10 +1,38 @@
 import unittest
+import sys
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from ultrasonic_reader import UltrasonicReader
 
 
 class EchoTiming(unittest.TestCase):
+    def test_lgpio_timestamp_capture_and_cleanup(self):
+        class Pin:
+            _chip = 4
+            _pin_num = 22
+            def value(self):
+                return 0
+        registered = []
+        callback = Mock()
+        def register(chip, pin, edge, handler):
+            registered.append(handler)
+            return callback
+        lgpio = SimpleNamespace(gpio_free=Mock(), gpio_claim_alert=Mock(),
+                                callback=register, BOTH_EDGES=3, SET_PULL_DOWN=32)
+        def pulse():
+            registered[0](0, 22, 1, 1000000000)
+            registered[0](0, 22, 0, 1001200000)
+        sensor = SimpleNamespace(echo=Pin(), trig=SimpleNamespace(on=pulse, off=lambda: None), close=Mock())
+        with patch.dict(sys.modules, {'lgpio': lgpio}):
+            reader = UltrasonicReader(sensor)
+            self.assertEqual(reader.backend, 'lgpio edge timestamps')
+            self.assertAlmostEqual(reader.read(), 20.6, delta=0.02)
+            self.assertEqual(reader.last_pulse_us, 1200)
+            lgpio.gpio_claim_alert.assert_called_once_with(4, 22, 3, 32)
+            reader.close()
+            callback.cancel.assert_called_once()
+            sensor.close.assert_called_once()
+
     def make_reader(self, mode):
         class Clock:
             now = 0.0
