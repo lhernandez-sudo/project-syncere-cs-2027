@@ -17,6 +17,7 @@ from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
                             road_status, validate_calibration)
 from ultrasonic_reader import navigation_distance
 from continuous_drive import ContinuousDrive
+from voice_audio import amplify_pcm16
 
 
 def command_from_text(text: str) -> str | None:
@@ -150,11 +151,12 @@ class FreeCourse:
 
 class VoiceInput(threading.Thread):
     """No audio files are retained. A stalled/disconnected microphone stops driving."""
-    def __init__(self, model, device, events, halted, shutdown):
+    def __init__(self, model, device, events, halted, shutdown, *, gain=3.0):
         super().__init__(daemon=True)
         self.model, self.device, self.events = model, device, events
         self.halted, self.shutdown = halted, shutdown
         self.process = None
+        self.gain = gain
 
     def run(self):
         try:
@@ -165,6 +167,10 @@ class VoiceInput(threading.Thread):
                  'S16_LE', '-r', '16000', '-c', '1'], stdout=subprocess.PIPE)
             self.events.put('ready')
             last_audio = time.monotonic()
+            next_meter = last_audio + 5
+            pending = b''
+            loudest_dbfs, max_clipped = -90.0, 0.0
+            print(f'Microphone gain: {self.gain}x; wake phrase remains Hey Sparky.', flush=True)
             while not self.shutdown.is_set():
                 if not select.select([self.process.stdout], [], [], 0.2)[0]:
                     if time.monotonic() - last_audio > 3:
@@ -174,6 +180,20 @@ class VoiceInput(threading.Thread):
                 if not data:
                     raise RuntimeError('Microphone disconnected or capture failed')
                 last_audio = time.monotonic()
+                pending += data
+                complete = len(pending) - len(pending) % 2
+                if not complete:
+                    continue
+                data, levels = amplify_pcm16(pending[:complete], self.gain)
+                pending = pending[complete:]
+                loudest_dbfs = max(loudest_dbfs, levels['raw_rms_dbfs'])
+                max_clipped = max(max_clipped, levels['clipped_percent'])
+                if last_audio >= next_meter:
+                    print(f'MIC LEVEL: strongest raw RMS={loudest_dbfs:.1f} dBFS; '
+                          f'gain={self.gain}x; max clipping={max_clipped:.1f}% '
+                          '(last 5 seconds)', flush=True)
+                    next_meter = last_audio + 5
+                    loudest_dbfs, max_clipped = -90.0, 0.0
                 final = recognizer.AcceptWaveform(data)
                 result = json.loads(recognizer.Result() if final else recognizer.PartialResult())
                 text = result.get('text' if final else 'partial', '')
@@ -223,6 +243,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--drive', action='store_true', help='Enable supervised continuous driving')
     parser.add_argument('--device', default='plughw:CARD=Device,DEV=0')
+    parser.add_argument('--mic-gain', type=float, default=float(os.environ.get('SPARKY_MIC_GAIN', '3')),
+                        help='Digital microphone gain 1–8 (default 3; SPARKY_MIC_GAIN overrides default)')
     parser.add_argument('--voice-model', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--camera-elevation', type=int, default=45)
@@ -233,6 +255,8 @@ def main():
         parser.error('Use an elevation between 0 and 45 degrees on this assembly.')
     if not 0.2 <= args.person_min_height <= 0.9:
         parser.error('Use a person height fraction between 0.2 and 0.9.')
+    if not math.isfinite(args.mic_gain) or not 1 <= args.mic_gain <= 8:
+        parser.error('Use --mic-gain between 1 and 8.')
     from picarx import Picarx
     car = create_car(Picarx)
     car.stop()
@@ -260,7 +284,7 @@ def main():
         scanner.open_camera('picamera2')
         camera_worker = CameraWorker(scanner, shutdown, halted, events)
         camera_worker.start()
-        voice = VoiceInput(args.voice_model, args.device, events, halted, shutdown)
+        voice = VoiceInput(args.voice_model, args.device, events, halted, shutdown, gain=args.mic_gain)
         voice.start()
         ready, deadline = False, 0.0
         mode = 'guided'

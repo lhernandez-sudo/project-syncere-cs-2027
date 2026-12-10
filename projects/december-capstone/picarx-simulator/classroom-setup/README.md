@@ -75,6 +75,34 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ## Sparky: Project SYNCERE voice controller
 
+### Quiet voices and microphone sensitivity
+
+Sparky applies 3x digital gain to PCM16 audio before offline recognition. Use
+`--mic-gain 1` for no boost, or up to 8 for testing; samples saturate rather than
+wrapping. Every five seconds `MIC LEVEL` logs the strongest raw audio RMS
+(dBFS, closer to zero is louder) and maximum clipping percentage. No audio or
+recognized conversation transcript is saved by this diagnostic.
+
+Watch `sudo journalctl -u sparky -f` while speaking normally. If clipping occurs,
+reduce gain. If raw input is almost silent, raising software gain cannot fix
+a muted capture channel or improve the signal-to-noise ratio. Inspect actual
+hardware controls using `amixer -c Device scontrols` and `amixer -c Device`,
+then adjust the supported capture control rather than guessing its name.
+Avoid placing the microphone beside motor noise or obstructing its pickup.
+
+To persist a different gain without replacing the existing driving command,
+use `sudo systemctl edit sparky` and enter:
+
+```ini
+[Service]
+Environment=SPARKY_MIC_GAIN=4
+```
+
+Then `sudo systemctl daemon-reload` and `sudo systemctl restart sparky`.
+If `--mic-gain` is explicitly present in ExecStart it takes priority over the
+environment value. Wake-phrase matching remains unchanged; only stop bypasses
+the wake phrase. Physical quiet-speech recognition still needs testing on the Pi.
+
 `../sparky.py` is the master controller. It owns the real car, camera and
 offline Vosk microphone listener; do not run a second driving/preview program
 at the same time. No audio recordings are saved or sent to a cloud service.
