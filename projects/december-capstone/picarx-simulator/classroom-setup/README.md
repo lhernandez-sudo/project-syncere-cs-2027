@@ -152,6 +152,26 @@ driver still use normal initialization. Recheck the mapping if plugs are moved.
 
 ## Hardware checks before the road demo
 
+If stationary sonar passes but floor driving quickly produces invalid echoes,
+use the no-prompt fixed-position isolation sequence. Put the car on a stable
+support with all wheels raised and hold a flat target fixed 20–30 cm directly
+ahead through the entire test:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python sensor_load_test.py --wheels-raised
+```
+
+It records 15 samples in each phase: sonar alone, camera inference running,
+steering right with wheels stopped, short wheel pulses with camera running,
+and stopped after the motor test. Camera position and D2/D3 mapping remain
+unchanged. It centers steering at the end; no floor driving is performed.
+It prints phase summaries and Pi throttling flags, and saves raw pulse data
+under `~/picarx-checks/sensor-load-*.json`. Flags do not measure HAT motor-supply
+voltage. A failing phase identifies a correlation, not a confirmed electrical
+or software cause. If all phases pass, investigate target angle/range as the
+whole car turns. Keep invalid measurements stopped while diagnosing.
+
 For isolated ultrasonic debugging, stop Sparky and run:
 
 ```bash

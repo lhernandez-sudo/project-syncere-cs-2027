@@ -311,6 +311,7 @@ def main():
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
             print(f'{mode}: camera={label}, nearby_person={human}, distance={distance}cm; '
+                  f'echo={car.ultrasonic.last_error or "OK"}, pulse={car.ultrasonic.last_pulse_us}us; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)
             if (args.drive and decision.speed and not halted.is_set() and not shutdown.is_set()
                     and time.monotonic() + 0.1 < deadline

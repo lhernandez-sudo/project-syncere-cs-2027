@@ -87,9 +87,11 @@ def main():
                 decision = detour.decide(rules.decide(
                     Observation(human, sign, distance, None), time.monotonic()), distance)
                 records.append({'distance_cm': distance, 'echo_error': car.ultrasonic.last_error,
+                                'pulse_us': car.ultrasonic.last_pulse_us,
                                 'camera_age_ms': (time.monotonic() - captured) * 1000,
                                 'reason': decision.reason, 'commanded_motion_seconds': 0})
-                print(f'Trial {run + 1}: {distance}cm; {decision.reason}', flush=True)
+                print(f'Trial {run + 1}: {distance}cm; echo={car.ultrasonic.last_error or "OK"}; '
+                      f'pulse={car.ultrasonic.last_pulse_us}us; {decision.reason}', flush=True)
                 if (args.drive and decision.speed and time.monotonic() - captured <= 0.75
                         and not halted.is_set() and not shutdown.is_set()
                         and time.monotonic() + 0.1 < deadline):
