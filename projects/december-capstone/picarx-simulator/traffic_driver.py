@@ -206,6 +206,8 @@ def main():
         from picarx import Picarx
         car = Picarx(ultrasonic_pins=['D2', 'D3'])
         car.stop()
+        from ultrasonic_reader import UltrasonicReader
+        car.ultrasonic = UltrasonicReader(car.ultrasonic)
         if args.calibrate:
             calibrate(car, args.calibration)
             return

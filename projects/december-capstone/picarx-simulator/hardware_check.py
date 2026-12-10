@@ -70,8 +70,9 @@ def sensor_check(car, seconds):
     while time.monotonic() < deadline:
         distance = car.ultrasonic.read()
         gray = list(car.get_grayscale_data())
-        readings.append({'distance_cm': distance, 'grayscale': gray})
-        print(f'Distance: {distance!r} cm | grayscale L/C/R: {gray}', flush=True)
+        error = getattr(car.ultrasonic, 'last_error', None)
+        readings.append({'distance_cm': distance, 'grayscale': gray, 'ultrasonic_error': error})
+        print(f'Distance: {distance!r} cm | grayscale L/C/R: {gray} | echo: {error or "OK"}', flush=True)
         time.sleep(0.3)
     valid = [r['distance_cm'] for r in readings if isinstance(r['distance_cm'], (int, float))
              and math.isfinite(r['distance_cm']) and r['distance_cm'] > 0]

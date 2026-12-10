@@ -121,6 +121,16 @@ driver still use normal initialization. Recheck the mapping if plugs are moved.
 
 ## Hardware checks before the road demo
 
+Sparky, the sensor bench check and the traffic driver wrap the installed sensor
+with `ultrasonic_reader.py`. It reads the existing echo GPIO directly, waits
+for idle/rising/falling states with monotonic deadlines, spaces triggers by
+60 ms and retries invalid measurements up to three times. It does not modify
+site-packages or change the pins. Missing echoes still block driving.
+The bench output reports `echo_stuck_high_before_trigger`,
+`no_echo_rising_edge`, `echo_did_not_fall`, or an out-of-range pulse instead
+of the vendor driver's ambiguous -2. Simulated timing tests pass; the change
+still needs actual Pi distance validation, including under camera/voice load.
+
 Ultrasonic configuration is explicit in Sparky, the bench check and the traffic
 driver: **trigger D2, echo D3** (Robot HAT logical names, not physical header
 pin numbers). This matches the SunFounder defaults used by the earlier

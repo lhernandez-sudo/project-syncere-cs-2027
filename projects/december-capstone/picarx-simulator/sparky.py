@@ -64,7 +64,11 @@ def create_car(factory):
     try:
         if original_servo is not None:
             module.Servo = servo_factory
-        return factory(ultrasonic_pins=['D2', 'D3'])
+        car = factory(ultrasonic_pins=['D2', 'D3'])
+        if hasattr(car, 'ultrasonic'):
+            from ultrasonic_reader import UltrasonicReader
+            car.ultrasonic = UltrasonicReader(car.ultrasonic)
+        return car
     finally:
         initializing = False
         if original_servo is not None:
