@@ -1,4 +1,4 @@
-"""Bounded echo polling without robot_hat.Pin.value() logging overhead.
+"""Bounded echo polling across Robot HAT Pin implementations.
 
 Wrap the existing D2/D3 sensor; do not change wiring, reset the HAT, or treat
 missing echoes as clear space. Physical distance checks are still required.
@@ -13,11 +13,16 @@ class UltrasonicReader:
         self.last_error = None
         self.timeout = 0.03
         self.last_trigger = float('-inf')
+        gpio = getattr(sensor.echo, 'gpio', None)
+        if gpio is not None:
+            self.echo_level = lambda: gpio.value
+        else:
+            self.echo_level = sensor.echo.value
 
     def _wait(self, level):
         deadline = self.clock() + self.timeout
         while self.clock() < deadline:
-            if int(self.sensor.echo.gpio.value) == level:
+            if int(self.echo_level()) == level:
                 return self.clock()
         return None
 

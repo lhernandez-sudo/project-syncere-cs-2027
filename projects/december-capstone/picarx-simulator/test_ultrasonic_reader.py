@@ -35,6 +35,14 @@ class EchoTiming(unittest.TestCase):
         self.assertAlmostEqual(reader.read(), 20.6, delta=0.1)
         self.assertIsNone(reader.last_error)
 
+    def test_pin_with_only_public_value_method(self):
+        original = self.make_reader('pulse')
+        gpio = original.sensor.echo.gpio
+        original.sensor.echo = SimpleNamespace(value=lambda: gpio.value)
+        reader = UltrasonicReader(original.sensor, clock=original.clock, sleep=original.sleep)
+        self.assertAlmostEqual(reader.read(), 20.6, delta=0.1)
+        self.assertIsNone(reader.last_error)
+
     def test_missing_edges_remain_invalid(self):
         for mode, error in [('high', 'echo_stuck_high_before_trigger'),
                             ('silent', 'no_echo_rising_edge')]:

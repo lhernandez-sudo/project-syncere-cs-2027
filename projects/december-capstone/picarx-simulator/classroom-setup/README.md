@@ -122,7 +122,8 @@ driver still use normal initialization. Recheck the mapping if plugs are moved.
 ## Hardware checks before the road demo
 
 Sparky, the sensor bench check and the traffic driver wrap the installed sensor
-with `ultrasonic_reader.py`. It reads the existing echo GPIO directly, waits
+with `ultrasonic_reader.py`. It reads the existing echo GPIO directly when
+exposed, otherwise uses the installed Pin's public `value()` method. It waits
 for idle/rising/falling states with monotonic deadlines, spaces triggers by
 60 ms and retries invalid measurements up to three times. It does not modify
 site-packages or change the pins. Missing echoes still block driving.
