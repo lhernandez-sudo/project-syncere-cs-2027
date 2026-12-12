@@ -12,13 +12,15 @@ including a partial sign; there is no full-face requirement during a sweep.
 Without side calibration, a reacquired sign starts/completes the existing
 three-second stopped interval. With side calibration, the matching side view
 must reach the calibrated image area. A farther sign returns the camera forward,
-waits for a fresh settled view, then allows up to 0.8 seconds of commanded
-motion at speed <=14 before another stopped sweep (three-second wall-time cap
+waits for a fresh settled view, then allows 0.45-1.4 seconds of commanded
+motion at speed <=14, with longer intervals for smaller/distant sign boxes
+and shorter intervals as the stopping threshold approaches before another stopped sweep (three-second wall-time cap
 if movement is blocked). Person, sonar, road and fresh-camera checks still apply
 on every forward update. Finding a sign at another, uncalibrated angle leaves the vehicle stopped and
 requests side-calibration review; it never claims a completed sign stop.
 Forward-view size thresholds are not used while looking sideways.
-The head then returns forward and a fresh settled forward view is required
+The head returns forward during the mandatory three-second stop, absorbing
+its settling time into that hold. A fresh settled forward view is still required
 before movement. A failed sweep remains stopped; reposition and issue a new
 course command. Person/sonar rules and voice stop still apply. No timed blind
 driving is used. For a closer side-view stop, run the one-time side calibration below; no exact

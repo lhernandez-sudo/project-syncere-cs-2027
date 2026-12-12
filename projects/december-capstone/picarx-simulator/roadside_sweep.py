@@ -7,6 +7,7 @@ class RoadsideSweep:
         self.car = car
         self.side_stop_area = side_stop_area
         self.angles = (side_angle, -side_angle, 0)
+        self.creep_limit = 0.8
         self.motion = 0.0
         self.creep_started = 0.0
         self.phase = 'idle'
@@ -33,7 +34,7 @@ class RoadsideSweep:
             if served:
                 self.phase = 'idle'
                 return False, False, ''
-            if self.motion < 0.8 and now - self.creep_started < 3:
+            if self.motion < self.creep_limit and now - self.creep_started < 3:
                 return False, False, 'Roadside approach: camera forward; slow creep before next check'
             self.phase, self.index = 'search', 0
             self.move(self.angles[0], now)
@@ -48,9 +49,14 @@ class RoadsideSweep:
         # Ignore inference begun before the servo settled; never reuse side
         # detections as permission to move forward.
         if captured < self.moved + 0.2:
-            return True, self.phase == 'hold', 'Camera sweep: stopped; waiting for settled view'
-        if self.phase == 'hold':
-            return True, True, 'Roadside sign reacquired (partial allowed): completing 3-second stop'
+            return True, self.phase in ('hold', 'hold_return'), 'Camera sweep: stopped; waiting for settled view'
+        if self.phase == 'hold_return':
+            self.phase = 'hold_forward'
+        if self.phase == 'hold_forward':
+            if served:
+                self.phase = 'idle'
+                return False, False, 'Three-second stop complete; camera already forward'
+            return True, True, 'Stop sign: camera forward; completing 3-second stop'
         if self.phase == 'return_far':
             self.phase = 'creep'
             self.motion, self.creep_started = 0.0, now
@@ -62,6 +68,10 @@ class RoadsideSweep:
             if sign_area(detections) >= 0.005:
                 if (self.side_stop_area is not None and self.angles[self.index] == self.angles[0]
                         and sign_area(detections) < self.side_stop_area):
+                    ratio = sign_area(detections) / self.side_stop_area
+                    # Longer forward intervals while far away, shorter near
+                    # the calibrated stopping size. All forward guards remain.
+                    self.creep_limit = max(0.45, min(1.4, 0.4 + 1.2 * (1-ratio)))
                     self.phase = 'return_far'
                     self.move(0, now)
                     return True, False, 'Roadside sign still distant: returning camera forward before creep'
@@ -71,8 +81,9 @@ class RoadsideSweep:
                     self.phase = 'failed'
                     self.move(0, now)
                     return True, False, 'Stop: sign found outside calibrated side; check side calibration'
-                self.phase = 'hold'
-                return True, True, 'Roadside sign reacquired (partial allowed): stop for 3 seconds'
+                self.phase = 'hold_return'
+                self.move(0, now)
+                return True, True, 'Roadside sign reached: stop 3 seconds; returning head during hold'
             if captured != self.last_capture:
                 self.samples += 1
                 self.last_capture = captured
