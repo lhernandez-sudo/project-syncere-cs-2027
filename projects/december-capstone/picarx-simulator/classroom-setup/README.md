@@ -1,5 +1,28 @@
 # PiCar-X classroom connection kit
 
+## Calibrate a closer stop-sign approach
+
+Stop Sparky and any separate preview. Keep the car stationary at 20-degree
+camera elevation; place this same sign beside the road at its normal height,
+with its face 30 cm ahead of the front bumper. Run from the simulator folder:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python sign_proximity.py --distance-cm 30
+```
+
+The entire face must fit in view. If clipped, use a farther reference and change
+`--distance-cm` to match. No motors or servos are initialized. The script waits
+five seconds and samples for ten, saving only after eight full-sign detections.
+Sparky loads `/home/louie/picarx-sign-calibration.json` on restart. With that
+file, distant signs cap approach speed at 10; the three-second stop starts at
+85% of the calibrated apparent area, allowing some margin for processing.
+Losing the sign during approach stops motion until reacquisition. A completed
+stop still uses the existing served-sign latch. Without the file, detection
+still triggers the original immediate stop. This is not a live cm measurement;
+validate actual stopping position in a supervised run. The sonar obstacle stop
+is independent and may stop the car sooner if something is in its path.
+
 ## Calibrate person proximity
 
 Stop Sparky and any separate preview, keep the car stationary with its camera

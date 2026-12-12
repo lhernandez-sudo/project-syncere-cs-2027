@@ -277,6 +277,8 @@ def main():
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--camera-elevation', type=int, default=20)
     parser.add_argument('--speed', type=int, default=18, help='Cruise motor command, 8-25; not cm/sec')
+    from sign_proximity import DEFAULT_PATH as SIGN_PATH, SignApproach, validate as validate_sign
+    parser.add_argument('--sign-calibration', type=Path, default=SIGN_PATH)
     from person_proximity import DEFAULT_PATH, validate as validate_person
     parser.add_argument('--person-calibration', type=Path, default=DEFAULT_PATH)
     parser.add_argument('--person-min-height', type=float, default=0.55,
@@ -299,6 +301,13 @@ def main():
             parser.error('Person calibration camera angle differs; recalibrate at this angle.')
         person_height, person_width = proximity['minimum_height'], proximity['minimum_width']
         print(f'Person proximity calibration: height={person_height:.3f}, width={person_width:.3f}', flush=True)
+    stop_area = None
+    if args.sign_calibration.is_file():
+        sign_config = validate_sign(json.loads(args.sign_calibration.read_text()))
+        if sign_config.get('camera_elevation') != args.camera_elevation:
+            parser.error('Stop-sign calibration camera angle differs; recalibrate.')
+        stop_area = sign_config['stop_area']
+        print(f'Stop-sign approach calibrated: stop_area={stop_area:.4f}', flush=True)
     from picarx import Picarx
     car = create_car(Picarx)
     car.stop()
@@ -341,6 +350,7 @@ def main():
         mode = 'guided'
         rules = TrafficRules(speed=args.speed)
         free_course = FreeCourse()
+        sign_approach = SignApproach(stop_area)
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
             rules.record_motion(motors.take_movement())
@@ -367,6 +377,7 @@ def main():
                     deadline = time.monotonic() + 30
                     rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
+                    sign_approach = SignApproach(stop_area)
                     print(f'RUN {mode}: maximum 30 seconds; say STOP to cancel.', flush=True)
                 elif command in ('up', 'ahead'):
                     halted.set()
@@ -388,10 +399,7 @@ def main():
                 continue
             captured, label, detections = snapshot
             human = person_in_path(detections, person_height, person_width)
-            sign = label == 'stop sign' or any(
-                d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
-                * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area
-                for d in detections)
+            sign, approaching_sign, lost_sign = sign_approach.observe(detections, label, rules.sign_served)
             # Motor watchdog expires independently if a measurement blocks.
             measured = car.ultrasonic.read(times=1)
             distance = navigation_distance(measured, car.ultrasonic.last_error,
@@ -402,6 +410,11 @@ def main():
             decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
+            if decision.speed > 0 and not rules.sign_served:
+                if lost_sign:
+                    decision = Decision(0, 0, 'Stop: sign lost during approach; waiting to reacquire')
+                elif approaching_sign:
+                    decision = Decision(min(decision.speed, 10), decision.angle, 'Approach visible sign slowly; not yet at calibrated stop size')
             print(f'{mode}: camera={label}, nearby_person={human}, '
                   f'scan_seconds={scanner.last_seconds:.3f}, frame_age={time.monotonic()-captured:.3f}s; '
                   f'sign_served={rules.sign_served}, measured_distance={measured}cm; '
