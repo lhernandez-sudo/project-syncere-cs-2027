@@ -303,12 +303,15 @@ def main():
             parser.error('Person calibration camera angle differs; recalibrate at this angle.')
         person_height, person_width = proximity['minimum_height'], proximity['minimum_width']
         print(f'Person proximity calibration: height={person_height:.3f}, width={person_width:.3f}', flush=True)
-    stop_area = None
+    stop_area = side_stop_area = None
+    sign_side_angle = 20
     if args.sign_calibration.is_file():
         sign_config = validate_sign(json.loads(args.sign_calibration.read_text()))
         if sign_config.get('camera_elevation') != args.camera_elevation:
             parser.error('Stop-sign calibration camera angle differs; recalibrate.')
         stop_area = sign_config['stop_area']
+        side_stop_area = sign_config.get('side_stop_area')
+        sign_side_angle = sign_config.get('side_angle', 20)
         print(f'Stop-sign approach calibrated: stop_area={stop_area:.4f}', flush=True)
     from picarx import Picarx
     car = create_car(Picarx)
@@ -354,10 +357,12 @@ def main():
         rules = TrafficRules(speed=args.speed)
         free_course = FreeCourse()
         sign_approach = SignApproach(stop_area)
-        roadside_sweep = RoadsideSweep(car)
+        roadside_sweep = RoadsideSweep(car, side_stop_area, sign_side_angle)
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
-            rules.record_motion(motors.take_movement())
+            motion = motors.take_movement()
+            rules.record_motion(motion)
+            roadside_sweep.record_motion(motion)
             while not events.empty():
                 command = events.get_nowait()
                 motors.stop()
@@ -382,7 +387,7 @@ def main():
                     rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
                     sign_approach = SignApproach(stop_area)
-                    roadside_sweep = RoadsideSweep(car)
+                    roadside_sweep = RoadsideSweep(car, side_stop_area, sign_side_angle)
                     car.set_cam_tilt_angle(0)
                     # Require a new forward frame after centering the head.
                     camera_forward_after = time.monotonic() + 0.3
@@ -412,8 +417,9 @@ def main():
                 continue
             human = person_in_path(detections, person_height, person_width)
             sign, approaching_sign, lost_sign = sign_approach.observe(detections, label, rules.sign_served)
-            if ((not rules.sign_served and (lost_sign or partial_sign_at_edge(detections)))
-                    or roadside_sweep.phase != 'idle'):
+            if (roadside_sweep.phase not in ('idle', 'creep')
+                    or (roadside_sweep.phase == 'idle' and not rules.sign_served
+                        and (lost_sign or partial_sign_at_edge(detections)))):
                 motors.stop()
             sweep_block, sweep_sign, sweep_reason = roadside_sweep.update(
                 now=time.monotonic(), captured=captured, detections=detections,
@@ -430,9 +436,9 @@ def main():
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
             if decision.speed > 0 and not rules.sign_served:
-                if lost_sign:
+                if lost_sign and roadside_sweep.phase != 'creep':
                     decision = Decision(0, 0, 'Stop: sign lost during approach; waiting to reacquire')
-                elif approaching_sign:
+                elif approaching_sign or roadside_sweep.phase == 'creep':
                     decision = Decision(min(decision.speed, 10), decision.angle, 'Approach visible sign slowly; not yet at calibrated stop size')
             if sweep_block:
                 decision = Decision(0, 0, sweep_reason)

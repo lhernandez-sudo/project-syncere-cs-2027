@@ -4,17 +4,43 @@
 
 Sparky retains 25-degree upward tilt and centers physical left/right at startup.
 When an unserved sign is clipped at a frame edge or lost during approach,
-it stops motors and searches -20, +20, then forward using `set_cam_tilt_angle()`.
-Settling is 0.3 seconds; only scans begun after settling count. Each unsuccessful
-pose requires two distinct frames. Any qualifying detected sign box can count,
+it stops motors and searches the calibrated side first (default +20), the opposite
+side, then forward using `set_cam_tilt_angle()`.
+Settling is 0.2 seconds; only scans begun after settling count. Each unsuccessful
+pose requires one fresh frame. Any qualifying detected sign box can count,
 including a partial sign; there is no full-face requirement during a sweep.
-A reacquired sign starts/completes the existing three-second stopped interval.
+Without side calibration, a reacquired sign starts/completes the existing
+three-second stopped interval. With side calibration, the matching side view
+must reach the calibrated image area. A farther sign returns the camera forward,
+waits for a fresh settled view, then allows up to 0.35 seconds of commanded
+motion at speed <=10 before another stopped sweep (two-second wall-time cap
+if movement is blocked). Person, sonar, road and fresh-camera checks still apply
+on every forward update. Other uncalibrated search angles stop conservatively.
 The head then returns forward and a fresh settled forward view is required
 before movement. A failed sweep remains stopped; reposition and issue a new
 course command. Person/sonar rules and voice stop still apply. No timed blind
-driving is used. This supplements the current calibration; it does not require
-recalibrating or claim an exact stopping distance. Validate head direction and
+driving is used. For a closer side-view stop, run the one-time side calibration below; no exact
+live stopping distance is inferred. Validate head direction and
 recognition on the physical car during a supervised run.
+
+### Side-view reference for closer stopping
+
+From the simulator folder, stop Sparky and all previews. Keep the car on the floor,
+sign beside the road at normal height, and front bumper 30 cm before the signpost
+along the road. Run:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python sign_proximity.py --distance-cm 30 --side-angle 20
+```
+
+This stops motors, sets upward tilt 25 and horizontal +20, waits five seconds,
+and samples ten seconds. Partial detections count in this side mode. It preserves
+the previous forward threshold and adds the side threshold to the same JSON.
+The head returns forward on exit. If +20 looks away from the sign, use -20;
+the sweep then prioritizes that calibrated side. Near signs must still actually
+be detected; accepting partial boxes cannot recognize an invisible sign.
+Restart Sparky only after a Saved message; test under supervision.
 
 ## Calibrate a closer stop-sign approach
 

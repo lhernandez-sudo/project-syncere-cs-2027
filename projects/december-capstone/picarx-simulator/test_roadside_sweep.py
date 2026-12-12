@@ -19,7 +19,7 @@ class SweepTests(unittest.TestCase):
         self.assertTrue(partial_sign_at_edge([PARTIAL]))
         self.assertEqual(update(10, 9.9, trigger=True)[:2], (True, False))
         car.stop.assert_called_once()
-        car.set_cam_tilt_angle.assert_called_with(-20)
+        car.set_cam_tilt_angle.assert_called_with(20)
         # Even a sign in an old frame cannot be reused after a head move.
         self.assertEqual(update(10.4, 10.1, [PARTIAL])[:2], (True, False))
         block, sign, _ = update(10.7, 10.4, [PARTIAL])
@@ -40,16 +40,34 @@ class SweepTests(unittest.TestCase):
             return sweep.update(now=now, captured=captured, detections=(), trigger=trigger, served=False)
         update(0, 0, True)
         update(0.7, 0.4)
+        self.assertEqual(sweep.index, 1)
         update(0.8, 0.4)
-        self.assertEqual(sweep.samples, 1)
-        update(0.9, 0.6)
-        update(1.6, 1.3)
-        update(1.9, 1.6)
-        update(2.6, 2.3)
-        update(2.9, 2.6)
+        self.assertEqual(sweep.index, 1)  # Old pose frame cannot advance search.
+        update(1.4, 1.0)
+        update(2.1, 1.7)
         self.assertEqual(sweep.phase, 'failed')
         self.assertTrue(update(3.5, 3.2)[0])
-        self.assertEqual([c.args[0] for c in car.set_cam_tilt_angle.call_args_list], [-20, 20, 0])
+        self.assertEqual([c.args[0] for c in car.set_cam_tilt_angle.call_args_list], [20, -20, 0])
+
+    def test_distant_side_sign_does_not_start_stop_timer_and_creep_is_bounded(self):
+        car = Mock()
+        sweep = RoadsideSweep(car, side_stop_area=0.15)
+        far = SimpleNamespace(label='stop sign', box=(0.7, 0.2, 0.9, 0.5))
+        def step(now, captured, boxes=(), trigger=False):
+            return sweep.update(now=now, captured=captured, detections=boxes,
+                                trigger=trigger, served=False)
+        step(0, 0, trigger=True)
+        self.assertEqual(step(0.6, 0.3, [far])[:2], (True, False))
+        self.assertEqual(sweep.phase, 'return_far')
+        self.assertTrue(step(0.8, 0.7)[0])
+        self.assertEqual(step(1.2, 0.9)[:2], (False, False))
+        self.assertEqual(sweep.phase, 'creep')
+        sweep.record_motion(0.36)
+        self.assertTrue(step(1.6, 1.3)[0])
+        self.assertEqual(sweep.phase, 'search')
+        near = SimpleNamespace(label='stop sign', box=(0.4, 0.1, 0.95, 0.8))
+        self.assertEqual(step(2.2, 1.9, [near])[:2], (True, True))
+        car.forward.assert_not_called()
 
     def test_served_sign_does_not_restart_sweep(self):
         car = Mock()
