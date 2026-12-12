@@ -2,7 +2,7 @@
 
 ## Calibrate a closer stop-sign approach
 
-Stop Sparky and any separate preview. Keep the car stationary at 20-degree
+Stop Sparky and any separate preview. Keep the car stationary at 25-degree
 camera elevation; place this same sign beside the road at its normal height,
 with its face 30 cm ahead of the front bumper. Run from the simulator folder:
 
@@ -26,7 +26,7 @@ is independent and may stop the car sooner if something is in its path.
 ## Calibrate person proximity
 
 Stop Sparky and any separate preview, keep the car stationary with its camera
-at the selected 20-degree tilt, and place one person 25 cm ahead of the car.
+at the selected 25-degree tilt, and place one person 25 cm ahead of the car.
 From this folder run:
 
 ```bash
@@ -384,7 +384,7 @@ retains its original person behavior.
 These are uncalibrated image thresholds, NOT metric person distances or a
 guarantee that someone ten feet away is ignored. Camera tilt, person height,
 occlusion and lens field of view affect them. Test near/far and crossing people
-at the actual 20-degree startup pose with motors disabled before floor driving.
+at the actual 25-degree startup pose with motors disabled before floor driving.
 `--person-min-height` adjusts the height threshold; the width condition remains.
 The ultrasonic sensor cannot identify which object returned an echo and
 does not cover the whole car width. Do not rely on it alone for pedestrians.
@@ -399,7 +399,7 @@ the autonomous driving script unless the physical wiring is changed:
 | Look left/right | `car.set_cam_tilt_angle(angle)` |
 
 Louie confirmed that `car.set_cam_pan_angle(15)` tilts the camera upward;
-the Sparky startup elevation is **20 degrees**, selected to retain both road and sign visibility.
+the Sparky startup elevation is **25 degrees**, selected to retain both road and sign visibility.
 The explicit `look up` command still uses **45 degrees**.
 The stop sign is approximately **12 inches (30.5 cm) above the ground**.
 If using the requested +45-degree look command, verify the sign is visible at
@@ -408,7 +408,7 @@ Sign height alone does not determine the required angle.
 
 Sparky and `hardware_check.py sensors` suppress SunFounder's constructor
 centering writes to camera servos P0/P1. Sparky then explicitly stops the motors
-and sets physical camera elevation through `set_cam_pan_angle(20)` before
+and sets physical camera elevation through `set_cam_pan_angle(25)` before
 opening the camera or starting voice recognition. This happens at every service
 start, restart and boot; `--camera-elevation` can override the default.
 The sensor-only bench test still leaves camera position alone. Starting a course

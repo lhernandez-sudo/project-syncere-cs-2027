@@ -28,10 +28,10 @@ class VoiceCommands(unittest.TestCase):
         for phrase in ("he's working free course", "he's forty three course"):
             self.assertIsNone(command_from_text(phrase))
 
-    def test_startup_stops_before_setting_camera_to_20(self):
+    def test_startup_stops_before_setting_camera_to_25(self):
         car = Mock()
         prepare_startup_camera(car)
-        self.assertEqual(car.mock_calls, [call.stop(), call.set_cam_pan_angle(20)])
+        self.assertEqual(car.mock_calls, [call.stop(), call.set_cam_pan_angle(25)])
 
     def test_camera_freshness_and_fault_stop(self):
         shutdown, halted = threading.Event(), threading.Event()

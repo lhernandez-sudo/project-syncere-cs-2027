@@ -85,7 +85,7 @@ def create_car(factory):
         os.getlogin = original
 
 
-def prepare_startup_camera(car, elevation: int = 20):
+def prepare_startup_camera(car, elevation: int = 25):
     """Stop first, then aim upward using this car's swapped pan/tilt wiring."""
     car.stop()
     car.set_cam_pan_angle(elevation)
@@ -96,7 +96,7 @@ def person_in_path(detections, minimum_height: float = 0.55, minimum_width: floa
 
     Use fresh boxes, not the scanner's broad person label/hold. A nearby cropped
     person may be wide rather than tall. Ultrasonic protection remains separate.
-    Thresholds must be checked at the actual 20-degree startup camera pose.
+    Thresholds must be checked at the actual 25-degree startup camera pose.
     """
     for detection in detections:
         left, top, right, bottom = detection.box
@@ -275,7 +275,7 @@ def main():
                         help='Digital microphone gain 1–8 (default 3; SPARKY_MIC_GAIN overrides default)')
     parser.add_argument('--voice-model', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
-    parser.add_argument('--camera-elevation', type=int, default=20)
+    parser.add_argument('--camera-elevation', type=int, default=25)
     parser.add_argument('--speed', type=int, default=18, help='Cruise motor command, 8-25; not cm/sec')
     from sign_proximity import DEFAULT_PATH as SIGN_PATH, SignApproach, validate as validate_sign
     parser.add_argument('--sign-calibration', type=Path, default=SIGN_PATH)

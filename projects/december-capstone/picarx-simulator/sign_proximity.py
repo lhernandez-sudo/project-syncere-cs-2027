@@ -52,7 +52,7 @@ def main():
     torch.set_num_threads(2)
     scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=320)
     samples = []
-    print(f'Car stationary, Sparky stopped, camera at 20 degrees. Place sign face '
+    print(f'Car stationary, Sparky stopped, camera at 25 degrees. Place sign face '
           f'{args.distance_cm} cm ahead of the front bumper, beside the road at its normal height. '
           'The entire face must be visible. No motors are initialized.', flush=True)
     try:
@@ -73,7 +73,7 @@ def main():
         if len(samples) < 8:
             raise ValueError('Need eight full-sign detections; move the reference farther away if clipped. No calibration saved.')
         data = validate(dict(stop_area=statistics.median(samples)*0.85,
-                             reference_distance_cm=args.distance_cm, camera_elevation=20))
+                             reference_distance_cm=args.distance_cm, camera_elevation=25))
         pending = DEFAULT_PATH.with_suffix('.pending.json')
         pending.write_text(json.dumps(data, indent=2), encoding='utf-8')
         pending.replace(DEFAULT_PATH)

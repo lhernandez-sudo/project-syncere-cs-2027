@@ -23,7 +23,7 @@ def build(samples, distance_cm):
     # Trigger slightly before reaching the reference apparent size.
     return validate(dict(minimum_height=max(0.2, min(0.95, statistics.median(h for h, w in samples)*0.85)),
                          minimum_width=max(0.2, min(0.95, statistics.median(w for h, w in samples)*0.85)),
-                         reference_distance_cm=distance_cm, camera_elevation=20,
+                         reference_distance_cm=distance_cm, camera_elevation=25,
                          note='Image-size heuristic; distance was manually placed, not measured by camera.'))
 
 
@@ -38,7 +38,7 @@ def main():
     import torch
     torch.set_num_threads(2)
     scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=320)
-    print(f'Stop Sparky first. Keep car stationary at 20-degree camera tilt. '
+    print(f'Stop Sparky first. Keep car stationary at 25-degree camera tilt. '
           f'Place ONE person {args.distance_cm} cm ahead, centered; clear other people from view.', flush=True)
     samples = []
     try:
