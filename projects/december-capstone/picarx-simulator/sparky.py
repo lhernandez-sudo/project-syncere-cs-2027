@@ -150,7 +150,7 @@ class FreeCourse:
                 self.phase = 'cruise'
                 self.clear_samples = 0
         if self.phase == 'turn':
-            return Decision(min(base.speed, 10), 30,
+            return Decision(min(base.speed, 14), 30,
                             'Free course: steer right around obstacle; wait for 3 clear readings')
         return Decision(base.speed, 0, 'Free course: clear ahead; drive straight')
 
@@ -265,6 +265,7 @@ def main():
     parser.add_argument('--voice-model', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--camera-elevation', type=int, default=20)
+    parser.add_argument('--speed', type=int, default=18, help='Cruise motor command, 8-25; not cm/sec')
     parser.add_argument('--person-min-height', type=float, default=0.55,
                         help='Minimum normalized person height for camera yielding')
     args = parser.parse_args()
@@ -274,6 +275,8 @@ def main():
         parser.error('Use a person height fraction between 0.2 and 0.9.')
     if not math.isfinite(args.mic_gain) or not 1 <= args.mic_gain <= 8:
         parser.error('Use --mic-gain between 1 and 8.')
+    if not 8 <= args.speed <= 25:
+        parser.error('Use --speed between 8 and 25.')
     from picarx import Picarx
     car = create_car(Picarx)
     car.stop()
@@ -305,7 +308,7 @@ def main():
         voice.start()
         ready, deadline = False, 0.0
         mode = 'guided'
-        rules = TrafficRules(speed=12)
+        rules = TrafficRules(speed=args.speed)
         free_course = FreeCourse()
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
@@ -331,7 +334,7 @@ def main():
                     mode = command
                     halted.clear()
                     deadline = time.monotonic() + 30
-                    rules = TrafficRules(speed=12, stop_cm=20 if mode == 'free' else 30)
+                    rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
                     print(f'RUN {mode}: maximum 30 seconds; say STOP to cancel.', flush=True)
                 elif command in ('up', 'ahead'):

@@ -19,7 +19,7 @@ class SmoothDriving(unittest.TestCase):
             self.now += 0.1
             driver.check()
         speeds = [call.args[0] for call in self.car.forward.call_args_list]
-        self.assertEqual(speeds[0], 8)
+        self.assertEqual(speeds[0], 10)
         self.assertEqual(speeds, sorted(speeds))
         self.assertLessEqual(max(speeds), 12)
         self.car.stop.assert_not_called()
@@ -48,7 +48,19 @@ class SmoothDriving(unittest.TestCase):
         self.assertEqual(driver.speed, 6)
         driver.stop()
         driver.update(Decision(12, 0, 'restart'), self.now, 30, enabled=True)
-        self.assertEqual(driver.speed, 8)
+        self.assertEqual(driver.speed, 10)
+
+    def test_faster_cruise_ramps_without_exceeding_target(self):
+        driver = self.make_driver()
+        for _ in range(7):
+            driver.update(Decision(18, 0, 'clear'), self.now, 30, enabled=True)
+            self.now += 0.1
+            driver.check()
+        speeds = [call.args[0] for call in self.car.forward.call_args_list]
+        self.assertEqual(speeds[0], 10)
+        self.assertEqual(speeds[-1], 18)
+        self.assertEqual(speeds, sorted(speeds))
+        self.car.stop.assert_not_called()
 
     def test_stale_loop_stops_even_without_another_update(self):
         driver = self.make_driver()

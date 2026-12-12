@@ -81,9 +81,14 @@ room photos. Re-test absent-sign scenes and approach distances before activation
 
 ## Smooth rear-wheel motion
 
+Sparky defaults to `--speed 18`; use `--speed 12` for a slower cruise.
+These are motor commands, not measured vehicle speeds. Guided road corrections
+remain capped at 12; free-course turns are capped at 14. Validate stopping
+distance on the physical course after changing speed.
+
 Sparky and the automatic floor trials now use `continuous_drive.py` rather than
 stopping after every 0.1-second pulse. Repeated clear decisions renew forward
-motion. Startup uses speed 8, rising toward 12 straight/10 turning at 8 command
+motion. Startup uses speed 10, rising toward 18 straight/14 free-course turning at 16 command
 units per second; these units are not measured cm/sec. Slowdowns and stops are
 immediate. Steering while moving changes at up to 90 degrees/sec rather than
 jumping directly from zero to 30 degrees. Steering is positioned before a
@@ -255,7 +260,7 @@ Commands (say the wake phrase and command together):
   chatter around the 40 cm boundary. Invalid readings
   stop movement and reset clear confirmation without permanently blocking the
   course. Below 20 cm it stops; unlike the vendor example, it does not reverse
-  without rear clearance sensing. Speeds remain 12 straight/10 turning rather
+  without rear clearance sensing. Speeds are 18 straight/14 turning rather
   than the vendor's power 50. People and signs override navigation.
   Use a flat floor with verified space on the right: forward sonar cannot
   measure side clearance. This is reactive avoidance, not room mapping or

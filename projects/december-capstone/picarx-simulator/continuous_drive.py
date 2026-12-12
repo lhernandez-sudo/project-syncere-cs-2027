@@ -63,14 +63,14 @@ class ContinuousDrive(threading.Thread):
                 dt = max(0, now - self.last_command_time)
                 if not self.active:
                     angle = decision.angle  # Position steering before starting.
-                    self.ramped_speed = min(8, decision.speed)
+                    self.ramped_speed = min(10, decision.speed)
                 else:
                     # Limit steering change to 90 degrees/sec. Slowdowns are
-                    # immediate; only acceleration is ramped (8 speed units/sec).
+                    # immediate; only acceleration is ramped (16 speed units/sec).
                     delta = decision.angle - self.angle
                     step = min(abs(delta), 90 * dt)
                     angle = self.angle + math.copysign(step, delta)
-                    self.ramped_speed = min(decision.speed, self.ramped_speed + 8 * dt)
+                    self.ramped_speed = min(decision.speed, self.ramped_speed + 16 * dt)
                 speed = max(1, min(decision.speed, round(self.ramped_speed)))
                 steering_changed = self.angle != angle
                 if steering_changed:
