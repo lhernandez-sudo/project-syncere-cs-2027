@@ -18,16 +18,16 @@ from traffic_driver import (TrafficRules, Observation, Decision, read_distance,
 from ultrasonic_reader import navigation_distance
 from continuous_drive import ContinuousDrive
 from voice_audio import amplify_pcm16
-from voice_commands import match_command
+from voice_commands import match_command, VoiceSession, COMMANDS
 from roadside_sweep import RoadsideSweep, partial_sign_at_edge
 from sign_proximity import sign_area
 
 
 VOICE_PHRASES = (
-    'sparky stop', 'stop', 'sparky guided course',
-    'sparky free course', 'sparky start driving',
-    'sparky look up', 'sparky look ahead',
-    'sparky what do you see', '[unk]',
+    'sparky', 'hey sparky',
+    *(f'sparky {phrase}' for phrase in COMMANDS),
+    *COMMANDS,
+    '[unk]',
 )
 
 
@@ -181,6 +181,7 @@ class VoiceInput(threading.Thread):
             pending = b''
             loudest_dbfs, max_clipped = -90.0, 0.0
             last_partial = ''
+            session = VoiceSession()
             print(f'Microphone gain: {self.gain}x; wake word is Sparky.', flush=True)
             print('Voice recognition: focused Sparky command vocabulary with unknown-speech option.', flush=True)
             while not self.shutdown.is_set():
@@ -209,7 +210,9 @@ class VoiceInput(threading.Thread):
                 final = recognizer.AcceptWaveform(data)
                 result = json.loads(recognizer.Result() if final else recognizer.PartialResult())
                 text = result.get('text' if final else 'partial', '')
-                command = command_from_text(text)
+                command = session.final(text, last_audio) if final else command_from_text(text)
+                if final and session.woke:
+                    print('SPARKY READY: say a command within four seconds.', flush=True)
                 if self.debug and text and (final or text != last_partial):
                     print(f'VOICE {"FINAL" if final else "PARTIAL"}: {text!r}; '
                           f'match={command or "none"}', flush=True)
@@ -219,7 +222,7 @@ class VoiceInput(threading.Thread):
                 if final and command:
                     print(f'VOICE COMMAND: {command}', flush=True)
                     self.events.put(command)
-                elif final and text:
+                elif final and text and not session.woke:
                     print('Speech heard, but wake phrase/command did not match. '
                           'Use speech_diagnostic.py to inspect recognition.', flush=True)
         except Exception as error:

@@ -275,6 +275,18 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 
 ## Sparky: Project SYNCERE voice controller
 
+### Easier spoken commands
+
+Say `Sparky, free course` in one phrase, or say `Sparky`, pause briefly, then
+`free course` within four seconds. The terminal prints SPARKY READY after a
+recognized wake-only utterance. Short forms `Sparky, free`, `Sparky, guided`,
+`Sparky, scan`, and `Sparky, look forward` are accepted too.
+Movement still requires final recognition. Bare movement commands outside the
+wake window do nothing; stop works immediately without the wake word.
+A wake window accepts only one utterance and expires after four seconds;
+unrelated speech or negation consumes it without starting motion. No audio
+recordings are saved. Test recognition in the speech-only diagnostic first.
+
 ### Quiet voices and microphone sensitivity
 
 Command matching now tolerates small errors in all supported commands. It

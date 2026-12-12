@@ -23,7 +23,11 @@ class VoiceCommands(unittest.TestCase):
         self.assertEqual(json.loads(args[2]), list(VOICE_PHRASES))
         self.assertIn('[unk]', VOICE_PHRASES)
         for phrase in VOICE_PHRASES[:-1]:
-            self.assertIsNotNone(command_from_text(phrase))
+            if phrase.startswith('sparky '):
+                self.assertIsNotNone(command_from_text(phrase))
+        self.assertIn('sparky', VOICE_PHRASES)
+        self.assertIn('free course', VOICE_PHRASES)
+        self.assertIsNone(command_from_text('free course'))
         self.assertEqual(command_from_text('a sparky free course'), 'free')
         for phrase in ("he's working free course", "he's forty three course"):
             self.assertIsNone(command_from_text(phrase))

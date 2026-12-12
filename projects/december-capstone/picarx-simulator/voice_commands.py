@@ -7,6 +7,9 @@ COMMANDS = {
     'stop': 'stop', 'guided course': 'guided', 'free course': 'free',
     'start driving': 'guided', 'look up': 'up', 'look ahead': 'ahead',
     'what do you see': 'scan',
+    'free': 'free', 'free mode': 'free',
+    'guided': 'guided', 'guided mode': 'guided',
+    'look forward': 'ahead', 'scan': 'scan',
 }
 
 
@@ -42,3 +45,33 @@ def match_command(text: str) -> str | None:
     if score >= 0.85 and score - ranked[1][1] >= 0.12:
         return command
     return None
+
+
+class VoiceSession:
+    """Allow a wake-word utterance followed by one command within four seconds.
+
+    Only final recognition arms or consumes the window. Stop remains immediate.
+    """
+    def __init__(self):
+        self.armed_until = 0.0
+        self.woke = False
+
+    def final(self, text, now):
+        self.woke = False
+        command = match_command(text)
+        if command:
+            self.armed_until = 0.0
+            return command
+        words = re.sub(r'[^a-z ]', ' ', text.lower()).split()
+        if words and words[0] in {'hey', 'a'}:
+            words = words[1:]
+        if len(words) == 1 and (words[0] == 'sparkie' or similarity(words[0], 'sparky') >= 0.8):
+            self.armed_until = now + 4
+            self.woke = True
+            return None
+        if words and now < self.armed_until:
+            # Consume even invalid speech so unrelated later conversation cannot
+            # reuse the wake word. Negations remain rejected by match_command.
+            self.armed_until = 0.0
+            return match_command('sparky ' + ' '.join(words))
+        return None
