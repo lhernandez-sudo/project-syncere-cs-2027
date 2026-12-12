@@ -20,6 +20,7 @@ from continuous_drive import ContinuousDrive
 from voice_audio import amplify_pcm16
 from voice_commands import match_command
 from roadside_sweep import RoadsideSweep, partial_sign_at_edge
+from sign_proximity import sign_area
 
 
 VOICE_PHRASES = (
@@ -354,6 +355,7 @@ def main():
         ready, deadline = False, 0.0
         mode = 'guided'
         camera_forward_after = 0.0
+        run_was_active = False
         rules = TrafficRules(speed=args.speed)
         free_course = FreeCourse()
         sign_approach = SignApproach(stop_area)
@@ -384,6 +386,7 @@ def main():
                     mode = command
                     halted.clear()
                     deadline = time.monotonic() + 30
+                    run_was_active = True
                     rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
                     sign_approach = SignApproach(stop_area)
@@ -400,6 +403,9 @@ def main():
                     snapshot = camera_worker.snapshot(time.monotonic())
                     print('I see:', snapshot[1] if snapshot else 'camera data unavailable/stale', flush=True)
             if halted.is_set() or time.monotonic() >= deadline:
+                if run_was_active and time.monotonic() >= deadline:
+                    print('RUN ENDED: 30-second session limit reached; issue a new course command.', flush=True)
+                    run_was_active = False
                 motors.stop()
                 halted.set()
                 shutdown.wait(0.05)
@@ -424,7 +430,11 @@ def main():
             sweep_block, sweep_sign, sweep_reason = roadside_sweep.update(
                 now=time.monotonic(), captured=captured, detections=detections,
                 trigger=lost_sign or partial_sign_at_edge(detections), served=rules.sign_served)
-            sign = sign or sweep_sign
+            if roadside_sweep.phase in ('idle', 'creep'):
+                sign = sign or sweep_sign
+            else:
+                # The forward threshold is invalid while the head looks sideways.
+                sign = sweep_sign or (rules.sign_served and sign_area(detections) >= 0.005)
             # Motor watchdog expires independently if a measurement blocks.
             measured = car.ultrasonic.read(times=1)
             distance = navigation_distance(measured, car.ultrasonic.last_error,
@@ -444,7 +454,9 @@ def main():
                 decision = Decision(0, 0, sweep_reason)
             print(f'{mode}: camera={label}, nearby_person={human}, '
                   f'scan_seconds={scanner.last_seconds:.3f}, frame_age={time.monotonic()-captured:.3f}s; '
-                  f'sign_served={rules.sign_served}, measured_distance={measured}cm; '
+                  f'sign_served={rules.sign_served}, sign_area={sign_area(detections):.3f}, '
+                  f'sweep={roadside_sweep.phase}, side_target={side_stop_area}; '
+                  f'measured_distance={measured}cm; '
                   f'sonar={"OPEN SPACE (no return)" if car.ultrasonic.last_error == "no_return" else distance}; '
                   f'echo={car.ultrasonic.last_error or "OK"}, pulse={car.ultrasonic.last_pulse_us}us; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)

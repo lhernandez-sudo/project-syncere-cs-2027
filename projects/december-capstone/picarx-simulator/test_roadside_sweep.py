@@ -69,6 +69,22 @@ class SweepTests(unittest.TestCase):
         self.assertEqual(step(2.2, 1.9, [near])[:2], (True, True))
         car.forward.assert_not_called()
 
+    def test_calibrated_sweep_retries_empty_frame_and_never_serves_opposite_view(self):
+        car = Mock()
+        sweep = RoadsideSweep(car, side_stop_area=0.15)
+        def step(now, captured, boxes=(), trigger=False):
+            return sweep.update(now=now, captured=captured, detections=boxes,
+                                trigger=trigger, served=False)
+        step(0, 0, trigger=True)
+        step(0.6, 0.3)
+        self.assertEqual(sweep.index, 0)  # One empty settled scan is not enough.
+        step(0.9, 0.6)
+        self.assertEqual(sweep.index, 1)
+        block, force, _ = step(1.5, 1.2, [PARTIAL])
+        self.assertTrue(block)
+        self.assertFalse(force)  # Never start the timer from another pose.
+        self.assertEqual(sweep.phase, 'failed')
+
     def test_served_sign_does_not_restart_sweep(self):
         car = Mock()
         sweep = RoadsideSweep(car)

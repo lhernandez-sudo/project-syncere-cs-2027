@@ -65,12 +65,18 @@ class RoadsideSweep:
                     self.phase = 'return_far'
                     self.move(0, now)
                     return True, False, 'Roadside sign still distant: returning camera forward before creep'
+                if self.side_stop_area is not None and self.index != 0:
+                    # A box in an uncalibrated view cannot establish arrival.
+                    # Re-check the calibrated pose instead of stopping early.
+                    self.phase = 'failed'
+                    self.move(0, now)
+                    return True, False, 'Stop: sign found outside calibrated side; check side calibration'
                 self.phase = 'hold'
                 return True, True, 'Roadside sign reacquired (partial allowed): stop for 3 seconds'
             if captured != self.last_capture:
                 self.samples += 1
                 self.last_capture = captured
-            if self.samples >= 1:
+            if self.samples >= (2 if self.side_stop_area is not None else 1):
                 self.index += 1
                 if self.index < 3:
                     self.move(self.angles[self.index], now)

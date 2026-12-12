@@ -7,7 +7,7 @@ When an unserved sign is clipped at a frame edge or lost during approach,
 it stops motors and searches the calibrated side first (default +20), the opposite
 side, then forward using `set_cam_tilt_angle()`.
 Settling is 0.2 seconds; only scans begun after settling count. Each unsuccessful
-pose requires one fresh frame. Any qualifying detected sign box can count,
+pose requires two fresh frames when side calibration is installed (one without it). Any qualifying detected sign box can count,
 including a partial sign; there is no full-face requirement during a sweep.
 Without side calibration, a reacquired sign starts/completes the existing
 three-second stopped interval. With side calibration, the matching side view
@@ -15,7 +15,9 @@ must reach the calibrated image area. A farther sign returns the camera forward,
 waits for a fresh settled view, then allows up to 0.35 seconds of commanded
 motion at speed <=10 before another stopped sweep (two-second wall-time cap
 if movement is blocked). Person, sonar, road and fresh-camera checks still apply
-on every forward update. Other uncalibrated search angles stop conservatively.
+on every forward update. Finding a sign at another, uncalibrated angle leaves the vehicle stopped and
+requests side-calibration review; it never claims a completed sign stop.
+Forward-view size thresholds are not used while looking sideways.
 The head then returns forward and a fresh settled forward view is required
 before movement. A failed sweep remains stopped; reposition and issue a new
 course command. Person/sonar rules and voice stop still apply. No timed blind
