@@ -46,6 +46,20 @@ class VoiceCommands(unittest.TestCase):
         self.assertTrue(halted.is_set())
         self.assertIn('camera failed', events.get_nowait()[1])
 
+    def test_camera_worker_shares_existing_frame_with_livestream(self):
+        shutdown = threading.Event()
+        def scan():
+            shutdown.set()
+            return 'stop sign'
+        frame = object()
+        scanner = SimpleNamespace(scan=scan, last_frame=frame,
+                                  last_detections=(), last_seconds=0.43)
+        stream = Mock()
+        worker = CameraWorker(scanner, shutdown, threading.Event(), queue.Queue(), stream)
+        worker.run()
+        stream.submit.assert_called_once_with(frame, (), 'stop sign', 0.43)
+        self.assertEqual(worker.latest[1], 'stop sign')
+
     def test_constructor_does_not_center_camera_but_keeps_steering(self):
         calls = []
         class Servo:

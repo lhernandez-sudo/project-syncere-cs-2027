@@ -175,7 +175,9 @@ class CameraScanner:
     def scan(self) -> ScanLabel:
         """Read a fresh frame and fail explicitly if perception takes too long."""
         started = time.monotonic()
-        detections = self.detect_frame(self.read_frame())
+        frame = self.read_frame()
+        detections = self.detect_frame(frame)
+        self.last_frame = frame
         now = time.monotonic()
         self.last_seconds = now - started
         if self.last_seconds > self.max_scan_seconds:

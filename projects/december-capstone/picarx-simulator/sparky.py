@@ -230,12 +230,13 @@ class VoiceInput(threading.Thread):
 
 class CameraWorker(threading.Thread):
     """Single camera owner; publish completed detections with their capture age."""
-    def __init__(self, scanner, shutdown, halted, events):
+    def __init__(self, scanner, shutdown, halted, events, stream=None):
         super().__init__(daemon=True)
         self.scanner, self.shutdown = scanner, shutdown
         self.halted, self.events = halted, events
         self.lock = threading.Lock()
         self.latest = None
+        self.stream = stream
 
     def run(self):
         try:
@@ -245,10 +246,15 @@ class CameraWorker(threading.Thread):
                 result = (captured, label, tuple(self.scanner.last_detections))
                 with self.lock:
                     self.latest = result
+                if self.stream is not None:
+                    self.stream.submit(self.scanner.last_frame, result[2], label,
+                                       self.scanner.last_seconds)
                 self.shutdown.wait(0.01)
         except Exception as error:
             self.halted.set()
             self.events.put(('error', f'Camera: {error}'))
+            if self.stream is not None:
+                self.stream.state.fail(f'Camera: {error}')
 
     def snapshot(self, now, max_age=0.75):
         with self.lock:
@@ -258,6 +264,8 @@ class CameraWorker(threading.Thread):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--stream-host', default='0.0.0.0')
+    parser.add_argument('--stream-port', type=int, default=9001)
     parser.add_argument('--drive', action='store_true', help='Enable supervised continuous driving')
     parser.add_argument('--device', default='plughw:CARD=Device,DEV=0')
     parser.add_argument('--mic-gain', type=float, default=float(os.environ.get('SPARKY_MIC_GAIN', '3')),
@@ -283,7 +291,7 @@ def main():
     shutdown, halted = threading.Event(), threading.Event()
     halted.set()
     events = queue.Queue()
-    scanner = voice = camera_worker = None
+    scanner = voice = camera_worker = stream = None
     motors = ContinuousDrive(car, halted, shutdown)
     def stop_service(*_):
         halted.set()
@@ -302,7 +310,11 @@ def main():
         torch.set_num_threads(2)
         scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=480)
         scanner.open_camera('picamera2')
-        camera_worker = CameraWorker(scanner, shutdown, halted, events)
+        from sparky_stream import SparkyStream
+        stream = SparkyStream(args.stream_host, args.stream_port)
+        stream.start()
+        print(f'Live camera viewer: http://PI-IP:{args.stream_port}/', flush=True)
+        camera_worker = CameraWorker(scanner, shutdown, halted, events, stream)
         camera_worker.start()
         voice = VoiceInput(args.voice_model, args.device, events, halted, shutdown, gain=args.mic_gain)
         voice.start()
@@ -393,6 +405,8 @@ def main():
             voice.join(timeout=4)
         if camera_worker is not None:
             camera_worker.join(timeout=4)
+        if stream is not None:
+            stream.close()
         if scanner is not None:
             scanner.close()
 

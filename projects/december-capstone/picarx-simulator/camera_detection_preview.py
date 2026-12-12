@@ -40,7 +40,8 @@ async function refresh(){
 class PreviewState:
     """Publish only the latest frame; reject stale or failed camera output."""
 
-    def __init__(self):
+    def __init__(self, mode='camera preview only'):
+        self.mode = mode
         self.lock = threading.Lock()
         self.jpeg = None
         self.updated = 0.0
@@ -52,7 +53,7 @@ class PreviewState:
             self.jpeg = jpeg
             self.updated = time.monotonic()
             self.status = {"scan": label, "inference_seconds": round(seconds, 3),
-                           "state": "camera preview only"}
+                           "state": self.mode}
             self.error = ""
 
     def fail(self, message: str) -> None:
@@ -118,13 +119,13 @@ def capture(scanner, state: PreviewState, stop: threading.Event, kind: str, inde
         scanner.close()
 
 
-def handler_for(state):
+def handler_for(state, page=PAGE):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             route = self.path.split('?', 1)[0]
             jpeg, status, error = state.snapshot()
             if route == '/':
-                code, mime, data = 200, 'text/html; charset=utf-8', PAGE
+                code, mime, data = 200, 'text/html; charset=utf-8', page
             elif route == '/frame.jpg':
                 code, mime, data = (503, 'text/plain', error.encode()) if error else (200, 'image/jpeg', jpeg)
             elif route == '/status':

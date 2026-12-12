@@ -1,5 +1,18 @@
 # PiCar-X classroom connection kit
 
+## Automatic live camera viewer
+
+Sparky starts a read-only annotated camera feed on port 9001 at service startup,
+even while waiting for voice commands. Run `open-picarx-camera.bat` at the repo
+root on a laptop on the same network; press Enter for `louie.local` or enter
+the Pi IP. The viewer does not control motors; the car may be driving.
+Only the latest frame is retained in memory; no recording is saved.
+The feed is visible to devices able to reach the Pi on that network.
+Do not run the separate camera preview while Sparky owns the camera/port.
+Use `--stream-host 127.0.0.1` with SSH forwarding for a local-only viewer,
+or `--stream-port` to change the port. School client isolation can block LAN viewing.
+
+
 ## Recognizing the handmade classroom stop sign
 
 A locally trained one-class detector can be installed at
