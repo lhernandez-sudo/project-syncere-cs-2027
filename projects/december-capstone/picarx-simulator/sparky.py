@@ -85,7 +85,7 @@ def create_car(factory):
         os.getlogin = original
 
 
-def prepare_startup_camera(car, elevation: int = 45):
+def prepare_startup_camera(car, elevation: int = 20):
     """Stop first, then aim upward using this car's swapped pan/tilt wiring."""
     car.stop()
     car.set_cam_pan_angle(elevation)
@@ -96,7 +96,7 @@ def person_in_path(detections, minimum_height: float = 0.55) -> bool:
 
     Use fresh boxes, not the scanner's broad person label/hold. A nearby cropped
     person may be wide rather than tall. Ultrasonic protection remains separate.
-    Thresholds must be checked at the actual 45-degree camera pose.
+    Thresholds must be checked at the actual 20-degree startup camera pose.
     """
     for detection in detections:
         left, top, right, bottom = detection.box
@@ -264,7 +264,7 @@ def main():
                         help='Digital microphone gain 1–8 (default 3; SPARKY_MIC_GAIN overrides default)')
     parser.add_argument('--voice-model', type=Path, required=True)
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
-    parser.add_argument('--camera-elevation', type=int, default=45)
+    parser.add_argument('--camera-elevation', type=int, default=20)
     parser.add_argument('--person-min-height', type=float, default=0.55,
                         help='Minimum normalized person height for camera yielding')
     args = parser.parse_args()
