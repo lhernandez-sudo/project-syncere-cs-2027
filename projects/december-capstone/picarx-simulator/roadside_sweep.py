@@ -33,7 +33,7 @@ class RoadsideSweep:
             if served:
                 self.phase = 'idle'
                 return False, False, ''
-            if self.motion < 0.35 and now - self.creep_started < 2:
+            if self.motion < 0.8 and now - self.creep_started < 3:
                 return False, False, 'Roadside approach: camera forward; slow creep before next check'
             self.phase, self.index = 'search', 0
             self.move(self.angles[0], now)

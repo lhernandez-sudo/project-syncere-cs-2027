@@ -12,8 +12,8 @@ including a partial sign; there is no full-face requirement during a sweep.
 Without side calibration, a reacquired sign starts/completes the existing
 three-second stopped interval. With side calibration, the matching side view
 must reach the calibrated image area. A farther sign returns the camera forward,
-waits for a fresh settled view, then allows up to 0.35 seconds of commanded
-motion at speed <=10 before another stopped sweep (two-second wall-time cap
+waits for a fresh settled view, then allows up to 0.8 seconds of commanded
+motion at speed <=14 before another stopped sweep (three-second wall-time cap
 if movement is blocked). Person, sonar, road and fresh-camera checks still apply
 on every forward update. Finding a sign at another, uncalibrated angle leaves the vehicle stopped and
 requests side-calibration review; it never claims a completed sign stop.
@@ -59,7 +59,7 @@ The entire face must fit in view. If clipped, use a farther reference and change
 `--distance-cm` to match. No motors or servos are initialized. The script waits
 five seconds and samples for ten, saving only after eight full-sign detections.
 Sparky loads `/home/louie/picarx-sign-calibration.json` on restart. With that
-file, distant signs cap approach speed at 10; the three-second stop starts at
+file, distant signs cap approach speed at 14; the three-second stop starts at
 85% of the calibrated apparent area, allowing some margin for processing.
 Losing the sign during approach stops motion until reacquisition. A completed
 stop still uses the existing served-sign latch. Without the file, detection

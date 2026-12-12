@@ -449,7 +449,7 @@ def main():
                 if lost_sign and roadside_sweep.phase != 'creep':
                     decision = Decision(0, 0, 'Stop: sign lost during approach; waiting to reacquire')
                 elif approaching_sign or roadside_sweep.phase == 'creep':
-                    decision = Decision(min(decision.speed, 10), decision.angle, 'Approach visible sign slowly; not yet at calibrated stop size')
+                    decision = Decision(min(decision.speed, 14), decision.angle, 'Approach sign: forward camera; speed capped at 14')
             if sweep_block:
                 decision = Decision(0, 0, sweep_reason)
             print(f'{mode}: camera={label}, nearby_person={human}, '
@@ -468,6 +468,9 @@ def main():
                 motors.update(decision, captured, deadline, enabled=True)
             else:
                 motors.stop()
+            if args.drive and decision.speed > 0:
+                print(f'MOTOR: active={motors.active}, command={motors.speed}, '
+                      f'steering={motors.angle}, approach_motion={roadside_sweep.motion:.2f}s', flush=True)
             shutdown.wait(0.02)
     finally:
         shutdown.set()

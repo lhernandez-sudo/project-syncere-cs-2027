@@ -62,7 +62,7 @@ class SweepTests(unittest.TestCase):
         self.assertTrue(step(0.8, 0.7)[0])
         self.assertEqual(step(1.2, 0.9)[:2], (False, False))
         self.assertEqual(sweep.phase, 'creep')
-        sweep.record_motion(0.36)
+        sweep.record_motion(0.81)
         self.assertTrue(step(1.6, 1.3)[0])
         self.assertEqual(sweep.phase, 'search')
         near = SimpleNamespace(label='stop sign', box=(0.4, 0.1, 0.95, 0.8))
