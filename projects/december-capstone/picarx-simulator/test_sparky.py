@@ -126,6 +126,18 @@ class VoiceCommands(unittest.TestCase):
         self.assertTrue(person_in_path([person((0.2, 0.6, 0.8, 1))]))
         self.assertFalse(person_in_path([]))
 
+    def test_person_calibration_uses_sample_size_and_rejects_missing_samples(self):
+        from person_proximity import build, validate
+        with self.assertRaises(ValueError):
+            build([], 25)
+        data = build([(0.9, 0.8)] * 8, 25)
+        distant = SimpleNamespace(label='human', box=(0.3, 0.4, 0.7, 0.9))
+        nearby = SimpleNamespace(label='human', box=(0.1, 0.1, 0.9, 1))
+        self.assertFalse(person_in_path([distant], data['minimum_height'], data['minimum_width']))
+        self.assertTrue(person_in_path([nearby], data['minimum_height'], data['minimum_width']))
+        with self.assertRaises(ValueError):
+            validate(dict(minimum_height=float('nan'), minimum_width=0.5))
+
     def test_free_course_does_not_need_road_file(self):
         missing = Path('nonexistent-sparky-calibration.json')
         self.assertIsNone(load_course_calibration(missing, 'free'))

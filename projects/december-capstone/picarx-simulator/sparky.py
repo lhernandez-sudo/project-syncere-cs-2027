@@ -91,7 +91,7 @@ def prepare_startup_camera(car, elevation: int = 20):
     car.set_cam_pan_angle(elevation)
 
 
-def person_in_path(detections, minimum_height: float = 0.55) -> bool:
+def person_in_path(detections, minimum_height: float = 0.55, minimum_width: float = 0.35) -> bool:
     """Image-space proximity heuristic, not a measured distance to a person.
 
     Use fresh boxes, not the scanner's broad person label/hold. A nearby cropped
@@ -102,7 +102,7 @@ def person_in_path(detections, minimum_height: float = 0.55) -> bool:
         left, top, right, bottom = detection.box
         if (detection.label == 'human' and right >= 0.30 and left <= 0.70
                 and bottom >= 0.65
-                and (bottom - top >= minimum_height or right - left >= 0.35)):
+                and (bottom - top >= minimum_height or right - left >= minimum_width)):
             return True
     return False
 
@@ -277,6 +277,8 @@ def main():
     parser.add_argument('--calibration', type=Path, default=Path.home() / 'picarx-traffic-calibration.json')
     parser.add_argument('--camera-elevation', type=int, default=20)
     parser.add_argument('--speed', type=int, default=18, help='Cruise motor command, 8-25; not cm/sec')
+    from person_proximity import DEFAULT_PATH, validate as validate_person
+    parser.add_argument('--person-calibration', type=Path, default=DEFAULT_PATH)
     parser.add_argument('--person-min-height', type=float, default=0.55,
                         help='Minimum normalized person height for camera yielding')
     args = parser.parse_args()
@@ -290,6 +292,13 @@ def main():
         parser.error('Use image size >=160 in multiples of 32, and 1-4 inference threads.')
     if not 8 <= args.speed <= 25:
         parser.error('Use --speed between 8 and 25.')
+    person_height, person_width = args.person_min_height, 0.35
+    if args.person_calibration.is_file():
+        proximity = validate_person(json.loads(args.person_calibration.read_text()))
+        if proximity.get('camera_elevation') != args.camera_elevation:
+            parser.error('Person calibration camera angle differs; recalibrate at this angle.')
+        person_height, person_width = proximity['minimum_height'], proximity['minimum_width']
+        print(f'Person proximity calibration: height={person_height:.3f}, width={person_width:.3f}', flush=True)
     from picarx import Picarx
     car = create_car(Picarx)
     car.stop()
@@ -378,7 +387,7 @@ def main():
                 shutdown.wait(0.05)
                 continue
             captured, label, detections = snapshot
-            human = person_in_path(detections, args.person_min_height)
+            human = person_in_path(detections, person_height, person_width)
             sign = label == 'stop sign' or any(
                 d.label == 'stop sign' and max(0, d.box[2] - d.box[0])
                 * max(0, d.box[3] - d.box[1]) >= scanner.minimum_sign_area

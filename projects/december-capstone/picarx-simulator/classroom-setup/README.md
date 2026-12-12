@@ -1,5 +1,26 @@
 # PiCar-X classroom connection kit
 
+## Calibrate person proximity
+
+Stop Sparky and any separate preview, keep the car stationary with its camera
+at the selected 20-degree tilt, and place one person 25 cm ahead of the car.
+From this folder run:
+
+```bash
+sudo systemctl stop sparky
+sudo ./.camera-venv/bin/python person_proximity.py --distance-cm 25
+```
+
+The script initializes no motors or servos, waits five seconds, and collects
+ten seconds of camera samples. At least eight unambiguous person detections
+are required; failure preserves any previous calibration. Sparky loads the
+result from `/home/louie/picarx-person-calibration.json` on restart.
+With no file it retains the previous person thresholds. The result tunes
+apparent bounding-box size, not actual distance; pose, clothing, lighting and
+cropped legs affect detection. Test near, far and crossing people stationary
+first. Validate stopping distance separately during a supervised floor run.
+The independent ultrasonic obstacle stop remains active. This is not a 5 cm rule.
+
 ## Camera processing and motion continuity
 
 Sparky uses a 320-pixel general person/sign detector plus the unchanged
