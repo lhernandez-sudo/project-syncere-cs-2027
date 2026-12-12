@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sparky · Project SYNCERE</title>
+<style>
+:root{color-scheme:dark;--bg:#07121d;--panel:#101f2d;--line:#253849;--text:#eef5f6;--muted:#9ab1c1;--mint:#87edce;--orange:#ffbb89}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--text);font:16px Arial,sans-serif}button{font:inherit}
+.shell{max-width:1800px;margin:auto;padding:30px 42px 20px}header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:25px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:12px;letter-spacing:.18em;font-weight:700;color:var(--mint);text-transform:uppercase}h1{font-size:clamp(38px,4vw,64px);letter-spacing:-.055em;margin:7px 0 6px;line-height:1}h1 span{color:var(--muted);font-weight:400}header p{margin:0;color:var(--muted);font-size:17px}.actions{display:flex;align-items:center;gap:17px}.pill{border:1px solid var(--line);border-radius:30px;padding:9px 13px;white-space:nowrap;font-size:12px;letter-spacing:.08em;font-weight:bold}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--muted);margin-right:8px}.connected .dot{background:var(--mint);box-shadow:0 0 14px #87edce55}button{border:1px solid var(--line);border-radius:8px;padding:10px 14px;background:transparent;color:var(--text);cursor:pointer}button:hover{border-color:var(--mint)}button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+main{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(300px,1fr);gap:24px;margin-top:25px}.camera{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#030a11}.camera-bar{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;background:#101f2d;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.camera-bar strong{color:var(--text)}.viewport{position:relative;height:clamp(300px,calc(100vh - 410px),800px);background:#030a11;display:grid;place-items:center}.viewport img{width:100%;height:100%;object-fit:contain;display:block;position:absolute;inset:0}.placeholder{padding:30px;text-align:center;color:var(--muted);font-size:19px}.camera-bottom{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line)}.small-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.13em}.detected{font-size:20px;font-weight:700;margin-top:5px}.timing{text-align:right;color:var(--mint);font:20px Consolas,monospace}.timing small{display:block;color:var(--muted);font:11px Arial;margin-top:4px;text-transform:uppercase;letter-spacing:.1em}
+aside{display:flex;flex-direction:column;gap:18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:23px}.state-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.mode{font-size:12px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}.state{font-size:34px;font-weight:700;letter-spacing:-.04em;margin:17px 0 8px;color:var(--mint)}.reason{color:#c6d5df;font-size:16px;line-height:1.5;margin:0;min-height:48px}.run-row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:23px;padding-top:19px;border-top:1px solid var(--line)}.timer{font:42px Consolas,monospace;letter-spacing:-.07em}.timer span{font-size:19px;color:var(--muted);letter-spacing:0}.motor{color:var(--muted);font-size:13px;text-align:right;line-height:1.6}.progress{height:4px;background:#263846;border-radius:4px;margin-top:14px;overflow:hidden}.progress div{height:100%;width:0;background:var(--mint);transition:width .3s linear}
+.log-card{flex:1;min-height:190px}.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.section-title h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;margin:0}.section-title span{font-size:11px;color:var(--muted)}pre{font:12px/1.8 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;height:clamp(130px,calc(100vh - 760px),260px);overflow-y:auto;color:#b7cbd9;scrollbar-color:#3d5c6d transparent}.voice{font-size:15px;line-height:1.8;color:var(--muted)}.voice strong{color:var(--text)}.stop{color:var(--orange)!important}.story{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0 0;color:var(--muted);font-size:13px}.story strong{color:var(--text)}.steps{font-size:12px;letter-spacing:.12em;color:var(--mint);white-space:nowrap}.notice{font-size:11px;color:#8098aa;margin:17px 0 0;line-height:1.6}
+@media(min-width:1500px){.shell{padding-top:38px}pre{font-size:14px}.reason{font-size:19px}.card{padding:27px}}
+@media(max-width:900px){.shell{padding:22px}main{grid-template-columns:1fr}.actions{gap:8px}header{align-items:flex-start}header p{font-size:14px}.pill{font-size:10px}h1 span{display:block;font-size:.6em;margin-top:10px}.story{flex-wrap:wrap}pre{height:200px}}
+@media(prefers-reduced-motion:reduce){.progress div{transition:none}}
+</style>
+</head>
+<body><div class="shell">
+<header>
+ <div><div class="eyebrow">Project SYNCERE · Computer Science Capstone</div><h1>Sparky<span> / in the real world</span></h1><p>Student-written Python. Sensors, decisions, and a real robot.</p></div>
+ <div class="actions"><div id="connection" class="pill"><span class="dot"></span><span id="connection-text">CONNECTING</span></div><button id="fullscreen" type="button" aria-label="Toggle fullscreen">Full screen ↗</button></div>
+</header>
+<main>
+ <section class="camera" aria-label="Live robot camera">
+  <div class="camera-bar"><strong>Robot perspective</strong><span>Live perception</span></div>
+  <div class="viewport"><div id="placeholder" class="placeholder">Connecting to Sparky’s camera…</div><img id="view" alt="Live camera with person and stop-sign detection boxes" hidden></div>
+  <div class="camera-bottom"><div><div class="small-label">Camera observation</div><div id="detected" class="detected">Waiting for camera</div></div><div id="timing" class="timing">—<small>seconds / scan</small></div></div>
+ </section>
+ <aside>
+  <section class="card" aria-label="Controller status">
+   <div class="state-top"><div class="small-label">Controller</div><div id="mode" class="mode">Preparing</div></div>
+   <div id="state" class="state" role="status">Connecting</div><p id="reason" class="reason">Waiting for a fresh camera frame and controller status.</p>
+   <div class="run-row"><div><div class="small-label">Run remaining</div><div class="timer"><b id="seconds">00</b><span> / 30s</span></div></div><div id="motor" class="motor">Motor status<br>not yet available</div></div><div class="progress"><div id="progress"></div></div>
+  </section>
+  <section class="card log-card"><div class="section-title"><h2>Recent controller log</h2><span>Latest 40 events</span></div><pre id="log" aria-label="Recent controller log">Waiting for controller events…</pre></section>
+  <section class="card voice"><div class="small-label">Talk to Sparky</div><strong>“Sparky, free”</strong> — start a run<br><strong class="stop">“Stop”</strong> — halt the car</section>
+ </aside>
+</main>
+<footer><div class="story"><div><strong>From simulation to the physical world.</strong> Built with Python, computer vision, and Raspberry Pi.</div><div class="steps">SEE → DECIDE → ACT</div></div><p class="notice">Supervised classroom prototype. A clear camera label is not a guarantee of a clear path. Motor indicators show software commands, not measured vehicle speed. Viewer is read-only.</p></footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let lastEvents='', frameURL='';
+$('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(error){$('fullscreen').textContent='Use F11';}};
+document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'Exit full screen ↙':'Full screen ↗';});
+function showStatus(s){
+ const seconds=Math.max(0,Math.min(30,Number(s.run_seconds_left)||0));
+ $('mode').textContent=s.mode==='Idle'?'Awaiting command':(s.mode||'Preparing')+' course';
+ $('state').textContent=s.mode==='Idle'?(s.voice_ready?'Ready':'Preparing'):(s.motor_command_active?'Driving':'Holding');
+ $('reason').textContent=s.reason||'Waiting for command';
+ $('seconds').textContent=String(seconds).padStart(2,'0');$('progress').style.width=(seconds/30*100)+'%';
+ $('motor').textContent=s.motor_command_active?'Forward command ON · '+s.motor_command:'Motor command OFF';
+ $('detected').textContent=({'human':'Person detected','stop sign':'Stop sign detected','clear':'No qualifying detection'})[s.scan]||'Waiting for camera';
+ $('detected').style.color=s.scan==='clear'?'var(--text)':'var(--orange)';
+ $('timing').replaceChildren(document.createTextNode(Number.isFinite(s.inference_seconds)?s.inference_seconds.toFixed(2):'—'));
+ const small=document.createElement('small');small.textContent='seconds / scan';$('timing').append(small);
+ const events=(s.events||[]).join('\n');
+ if(events!==lastEvents){const log=$('log'),pinned=log.scrollHeight-log.scrollTop-log.clientHeight<40;log.textContent=events||'Waiting for controller events…';if(pinned)log.scrollTop=log.scrollHeight;lastEvents=events;}
+}
+async function refresh(){
+ try{
+  const result=await fetch('/status',{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  if(!result.ok)throw new Error('Controller unavailable');
+  const status=await result.json();showStatus(status);
+  if(status.error)throw new Error(status.error);
+  const response=await fetch('/frame.jpg?t='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(4000)});
+  if(!response.ok)throw new Error(await response.text());
+  const blob=await response.blob(),url=URL.createObjectURL(blob),old=frameURL;frameURL=url;
+  $('view').src=url;$('view').hidden=false;$('placeholder').hidden=true;if(old)URL.revokeObjectURL(old);
+  $('connection').classList.add('connected');$('connection-text').textContent='LIVE';
+ }catch(error){
+  $('connection').classList.remove('connected');$('connection-text').textContent='UNAVAILABLE';
+  $('view').hidden=true;$('view').removeAttribute('src');$('placeholder').hidden=false;$('placeholder').textContent='Camera unavailable · Reconnecting';
+  $('state').textContent='Status unavailable';$('reason').textContent=error.message;$('motor').textContent='Live motor state not confirmed';$('seconds').textContent='—';$('progress').style.width='0%';
+  if(frameURL){URL.revokeObjectURL(frameURL);frameURL='';}
+ }
+ setTimeout(refresh,120);
+}
+refresh();
+</script>
+</body></html>
