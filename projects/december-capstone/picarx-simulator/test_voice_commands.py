@@ -5,6 +5,13 @@ from voice_commands import match_command
 class FuzzyVoiceCommands(unittest.TestCase):
     def test_small_errors_across_commands(self):
         cases = {
+            'sparky free course': 'free',
+            'sparkie guided courses': 'guided',
+            'sparky start driving': 'guided',
+            'sparky look up': 'up',
+            'sparky look ahead': 'ahead',
+            'sparky what do you see': 'scan',
+            'sparky stop': 'stop',
             'a sparky free course': 'free',
             'hey sparkie free courses': 'free',
             'hey sparky guided courses': 'guided',
@@ -20,7 +27,7 @@ class FuzzyVoiceCommands(unittest.TestCase):
                 self.assertEqual(match_command(phrase), expected)
 
     def test_ordinary_and_ambiguous_speech_does_not_start_motion(self):
-        for phrase in ('free course', 'guided courses', "he's working free course",
+        for phrase in ('sparky', 'sparky do not start driving', 'someone said sparky free course', 'sparky of course', 'free course', 'guided courses', "he's working free course",
                        "he's forty three course", 'hey alex free course',
                        'hey sparky do not start driving', 'hey sparky never free course',
                        'hey sparky course', 'hey sparky of course',

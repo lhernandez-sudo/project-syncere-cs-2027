@@ -22,10 +22,10 @@ from voice_commands import match_command
 
 
 VOICE_PHRASES = (
-    'hey sparky stop', 'stop', 'hey sparky guided course',
-    'hey sparky free course', 'hey sparky start driving',
-    'hey sparky look up', 'hey sparky look ahead',
-    'hey sparky what do you see', '[unk]',
+    'sparky stop', 'stop', 'sparky guided course',
+    'sparky free course', 'sparky start driving',
+    'sparky look up', 'sparky look ahead',
+    'sparky what do you see', '[unk]',
 )
 
 
@@ -178,7 +178,7 @@ class VoiceInput(threading.Thread):
             pending = b''
             loudest_dbfs, max_clipped = -90.0, 0.0
             last_partial = ''
-            print(f'Microphone gain: {self.gain}x; wake phrase remains Hey Sparky.', flush=True)
+            print(f'Microphone gain: {self.gain}x; wake word is Sparky.', flush=True)
             print('Voice recognition: focused Sparky command vocabulary with unknown-speech option.', flush=True)
             while not self.shutdown.is_set():
                 if not select.select([self.process.stdout], [], [], 0.2)[0]:
@@ -317,7 +317,7 @@ def main():
                     raise RuntimeError(command[1])
                 if command == 'ready':
                     ready = True
-                    print('LISTENING: Hey Sparky, guided course / free course / stop', flush=True)
+                    print('LISTENING: Sparky, guided course / free course / stop', flush=True)
                 elif command == 'stop':
                     halted.set()
                     print('STOPPED', flush=True)

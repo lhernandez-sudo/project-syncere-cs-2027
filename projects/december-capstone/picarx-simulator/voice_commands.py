@@ -22,15 +22,16 @@ def match_command(text: str) -> str | None:
     # Never fuzzy-match an explicit negation into a movement command.
     if any(word in {'not', 'no', 'never', 'dont', 'don', 'cancel'} for word in words):
         return None
-    if len(words) < 3:
+    # The car name alone is the wake word. Retain the older greeting as
+    # an optional prefix without searching arbitrary conversation for a name.
+    if words and words[0] in {'hey', 'a'}:
+        words = words[1:]
+    if len(words) < 2:
         return None
-    wake = ' '.join(words[:2])
-    # Keep the car name independently recognizable; overall phrase similarity
-    # alone could confuse unrelated speech with a driving request.
-    name = 'sparky' if words[1] == 'sparkie' else words[1]
-    if similarity(name, 'sparky') < 0.80 or similarity(wake, 'hey sparky') < 0.75:
+    name = 'sparky' if words[0] == 'sparkie' else words[0]
+    if similarity(name, 'sparky') < 0.80:
         return None
-    phrase = ' '.join(words[2:])
+    phrase = ' '.join(words[1:])
     if phrase in COMMANDS:
         return COMMANDS[phrase]
     scores = {}

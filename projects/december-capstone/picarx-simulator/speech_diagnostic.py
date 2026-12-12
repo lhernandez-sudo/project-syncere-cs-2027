@@ -25,7 +25,7 @@ def main():
     voice = VoiceInput(args.model, args.device, events, halted, shutdown,
                        gain=args.gain, debug=True)
     print('SPEECH ONLY: no car/camera initialization. Ctrl+C exits.', flush=True)
-    print('Say: Hey Sparky, what do you see? Then pause for two seconds.', flush=True)
+    print('Say: Sparky, what do you see? Then pause for two seconds.', flush=True)
     voice.start()
     try:
         while voice.is_alive() or not events.empty():

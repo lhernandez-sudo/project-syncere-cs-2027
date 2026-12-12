@@ -157,19 +157,19 @@ Restart the voice service afterward with `sudo systemctl start sparky`.
 ### Quiet voices and microphone sensitivity
 
 Command matching now tolerates small errors in all supported commands. It
-requires a recognizable two-word wake phrase (75% overall similarity and 80%
-similarity for the car name, with Sparkie accepted as a spelling variant),
+requires the leading wake word **Sparky** (80% name similarity, with Sparkie
+accepted as a spelling variant; the older greeting is optional),
 then at least 85% command similarity and a 12-point lead over other actions.
 Exact commands bypass the action similarity ranking after the wake check.
-Examples: "a sparky free course", "hey sparkie free courses", and
-"hey sparky look ahed". Unrelated "he's working" is still rejected. Explicit
+Examples: "sparky free course", "sparkie guided courses", and
+"sparky look ahed". Unrelated "he's working" is still rejected. Explicit
 negation is rejected. Close spellings of stop can cancel without the wake phrase.
 Fuzzy matching is heuristic and can increase false matches; verify using the
 speech-only diagnostic before physical operation. Voice stop is not a substitute
 for the accessible HAT switch.
 
 Recognition now uses Vosk's focused phrase vocabulary for the supported
-"hey sparky ..." commands, plus `[unk]` for unknown speech. This helps avoid
+"sparky ..." commands, plus `[unk]` for unknown speech. This helps avoid
 open-dictation substitutions such as "he's working". The command parser still
 requires a recognizable Sparky wake phrase; unrelated everyday phrases are not aliases for
 driving. A constrained vocabulary can still misrecognize noise, so test first
@@ -243,10 +243,10 @@ so support the car with wheels raised for the first startup test.
 
 Commands (say the wake phrase and command together):
 
-- **Hey Sparky, guided course**: starts a maximum 30-second printed-road
+- **Sparky, guided course**: starts a maximum 30-second printed-road
   session with road tracking, person yielding, stop signs and ultrasonic stops.
   Refuses to start if road calibration is missing or invalid.
-- **Hey Sparky, free course**: starts a maximum 30-second obstacle-detour
+- **Sparky, free course**: starts a maximum 30-second obstacle-detour
   session without floor tracking/calibration; person yielding, stop signs and
   ultrasonic stops remain enabled. Navigation follows SunFounder's
   [official obstacle avoidance example](https://github.com/sunfounder/picar-x/blob/2.1.x/example/4.avoiding_obstacles.py):
@@ -260,11 +260,11 @@ Commands (say the wake phrase and command together):
   Use a flat floor with verified space on the right: forward sonar cannot
   measure side clearance. This is reactive avoidance, not room mapping or
   guaranteed return to the original path after passing an object.
-- **Hey Sparky, start driving**: alias for guided course.
+- **Sparky, start driving**: alias for guided course.
 - **Stop**: cancels without a wake phrase, including partial recognition.
-- **Hey Sparky, what do you see**: stops, scans and prints the label in logs.
-- **Hey Sparky, look up**: stops and sets physical elevation to 45 degrees.
-- **Hey Sparky, look ahead**: stops and sets elevation to zero.
+- **Sparky, what do you see**: stops, scans and prints the label in logs.
+- **Sparky, look up**: stops and sets physical elevation to 45 degrees.
+- **Sparky, look ahead**: stops and sets elevation to zero.
 
 Unknown speech does nothing. Microphone capture failure stops the controller;
 restarts boot stopped and never resume a previous driving command. Silence
