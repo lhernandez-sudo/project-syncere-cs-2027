@@ -23,6 +23,9 @@ class LiveFeedTests(unittest.TestCase):
         stream.start()
         url = f'http://127.0.0.1:{stream.server.server_port}'
         try:
+            for i in range(60):
+                stream.state.log(f'Event {i}')
+            stream.state.set_context(mode='free', run_seconds_left=12, motor_command_active=False)
             stream.submit(np.zeros((480, 640, 3), dtype=np.uint8), (), 'stop sign', 0.43)
             deadline = time.monotonic() + 3
             while stream.state.snapshot()[2] and time.monotonic() < deadline:
@@ -32,9 +35,15 @@ class LiveFeedTests(unittest.TestCase):
             with urlopen(url + '/status', timeout=2) as response:
                 status = json.load(response)
                 self.assertEqual(status['scan'], 'stop sign')
+                self.assertEqual(status['run_seconds_left'], 12)
+                self.assertFalse(status['motor_command_active'])
+                self.assertEqual(len(status['events']), 40)
+                self.assertIn('Event 59', status['events'][-1])
                 self.assertIn('may be driving', status['state'])
             with urlopen(url, timeout=2) as response:
-                self.assertNotIn(b'Camera test only', response.read())
+                page = response.read()
+                self.assertNotIn(b'Camera test only', page)
+                self.assertIn(b'Recent controller log', page)
             stream.state.fail('Camera disconnected')
             self.assertIsNone(stream.state.snapshot()[0])
         finally:

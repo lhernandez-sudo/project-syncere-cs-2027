@@ -103,6 +103,17 @@ At a 430 ms scan interval, consecutive results can leave a gap in fresh coverage
 aim for scans consistently below about 300 ms under voice and livestream load.
 Test people and the sign with motors disabled before the next supervised run.
 
+## Camera dashboard and recent log
+
+The livestream page shows course mode, the 30-second run countdown, commanded
+motor state, scan timing and the current controller reason. The Recent controller
+log retains the last 40 events in RAM: recognized command events, decision changes
+and camera errors. Scroll upward to inspect; it follows new entries only when
+you are already at the bottom. Refresh does not clear it; a service restart does.
+These are motor commands, not wheel odometry. The viewer provides no drive controls.
+Students on the same network can see these operational messages.
+See [the showcase checklist](../SHOWCASE-CHECKLIST.md) for daily startup.
+
 ## Automatic live camera viewer
 
 Sparky starts a read-only annotated camera feed on port 9001 at service startup,

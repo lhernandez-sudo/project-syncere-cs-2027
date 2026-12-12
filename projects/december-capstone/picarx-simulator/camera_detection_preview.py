@@ -5,6 +5,7 @@ Picamera2 owns the CSI camera. OpenCV draws boxes and encodes browser images.
 """
 
 import argparse
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -24,12 +25,12 @@ img{width:100%;background:#000}pre{white-space:pre-wrap}a{color:#8ee7dc}</style>
 <script>
 async function refresh(){
  try{
+  const state=await (await fetch('/status',{cache:'no-store'})).json();
   const response=await fetch('/frame.jpg?t='+Date.now(),{cache:'no-store'});
   if(!response.ok)throw new Error(await response.text());
   const url=URL.createObjectURL(await response.blob());
   const view=document.getElementById('view');const old=view.src;view.src=url;
   if(old.startsWith('blob:'))URL.revokeObjectURL(old);
-  const state=await (await fetch('/status',{cache:'no-store'})).json();
   document.getElementById('status').textContent=JSON.stringify(state,null,2);
  }catch(error){document.getElementById('view').removeAttribute('src');
  document.getElementById('status').textContent='Camera unavailable: '+error.message;}
@@ -46,6 +47,8 @@ class PreviewState:
         self.jpeg = None
         self.updated = 0.0
         self.status = {"state": "starting"}
+        self.context = {}
+        self.events = deque(maxlen=40)
         self.error = "Waiting for the first detection."
 
     def publish(self, jpeg: bytes, label: str, seconds: float) -> None:
@@ -56,17 +59,26 @@ class PreviewState:
                            "state": self.mode}
             self.error = ""
 
+    def log(self, message):
+        with self.lock:
+            self.events.append(time.strftime('%H:%M:%S') + ' ' + str(message)[:300])
+
+    def set_context(self, **values):
+        with self.lock:
+            self.context = dict(values)
+
     def fail(self, message: str) -> None:
         with self.lock:
             self.error = message
             self.jpeg = None
+            self.events.append(time.strftime('%H:%M:%S') + ' Camera error: ' + str(message)[:300])
 
     def snapshot(self):
         with self.lock:
             error = self.error
             if not error and time.monotonic() - self.updated > 5:
                 error = "No fresh detection for over five seconds."
-            return self.jpeg, dict(self.status), error
+            return self.jpeg, {**self.status, **self.context, "events": list(self.events)}, error
 
 
 def annotate_frame(frame, detections, label: str, seconds: float):

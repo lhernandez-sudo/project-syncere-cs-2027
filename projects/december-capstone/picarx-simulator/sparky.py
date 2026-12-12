@@ -363,21 +363,36 @@ def main():
         free_course = FreeCourse()
         sign_approach = SignApproach(stop_area)
         roadside_sweep = RoadsideSweep(car, side_stop_area, sign_side_angle)
+        last_logged_reason = None
+        status_reason = 'Preparing microphone; motors stopped'
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
+            if status_reason != last_logged_reason:
+                stream.state.log(status_reason)
+                last_logged_reason = status_reason
+            stream.state.set_context(
+                mode=mode if not halted.is_set() and time.monotonic() < deadline else 'Idle',
+                run_seconds_left=max(0, math.ceil(deadline-time.monotonic())) if not halted.is_set() else 0,
+                motor_command_active=motors.active,
+                motor_command=motors.speed if motors.active else 0,
+                reason=status_reason, voice_ready=ready, camera_elevation=args.camera_elevation)
             motion = motors.take_movement()
             rules.record_motion(motion)
             roadside_sweep.record_motion(motion)
             while not events.empty():
                 command = events.get_nowait()
+                if isinstance(command, str):
+                    stream.state.log(f'VOICE: {command}')
                 motors.stop()
                 if isinstance(command, tuple):
                     raise RuntimeError(command[1])
                 if command == 'ready':
                     ready = True
+                    status_reason = 'Ready: say Sparky, free or Sparky, guided'
                     print('LISTENING: Sparky, guided course / free course / stop', flush=True)
                 elif command == 'stop':
                     halted.set()
+                    status_reason = 'Voice STOP received'
                     print('STOPPED', flush=True)
                 elif command in ('guided', 'free') and ready:
                     halted.set()
@@ -390,6 +405,7 @@ def main():
                     halted.clear()
                     deadline = time.monotonic() + 30
                     run_was_active = True
+                    status_reason = 'Starting course; waiting for fresh forward view'
                     rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
                     sign_approach = SignApproach(stop_area)
@@ -409,6 +425,7 @@ def main():
                 if run_was_active and time.monotonic() >= deadline:
                     print('RUN ENDED: 30-second session limit reached; issue a new course command.', flush=True)
                     run_was_active = False
+                    status_reason = 'Run complete: 30-second limit; say a course command to run again'
                 motors.stop()
                 halted.set()
                 shutdown.wait(0.05)
@@ -416,6 +433,7 @@ def main():
             snapshot = camera_worker.snapshot(time.monotonic())
             if snapshot is None:
                 motors.stop()
+                status_reason = 'Waiting for fresh camera data; motors stopped'
                 print('Stop: waiting for fresh camera data', flush=True)
                 shutdown.wait(0.05)
                 continue
@@ -455,6 +473,7 @@ def main():
                     decision = Decision(min(decision.speed, 14), decision.angle, 'Approach sign: forward camera; speed capped at 14')
             if sweep_block:
                 decision = Decision(0, 0, sweep_reason)
+            status_reason = decision.reason
             print(f'{mode}: camera={label}, nearby_person={human}, '
                   f'scan_seconds={scanner.last_seconds:.3f}, frame_age={time.monotonic()-captured:.3f}s; '
                   f'sign_served={rules.sign_served}, sign_area={sign_area(detections):.3f}, '
