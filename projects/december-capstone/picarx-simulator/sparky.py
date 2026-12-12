@@ -264,6 +264,9 @@ class CameraWorker(threading.Thread):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--image-size', type=int, default=320,
+                        help='General detector resolution (multiple of 32, at least 160)')
+    parser.add_argument('--inference-threads', type=int, default=2)
     parser.add_argument('--stream-host', default='0.0.0.0')
     parser.add_argument('--stream-port', type=int, default=9001)
     parser.add_argument('--drive', action='store_true', help='Enable supervised continuous driving')
@@ -283,6 +286,8 @@ def main():
         parser.error('Use a person height fraction between 0.2 and 0.9.')
     if not math.isfinite(args.mic_gain) or not 1 <= args.mic_gain <= 8:
         parser.error('Use --mic-gain between 1 and 8.')
+    if args.image_size < 160 or args.image_size % 32 or not 1 <= args.inference_threads <= 4:
+        parser.error('Use image size >=160 in multiples of 32, and 1-4 inference threads.')
     if not 8 <= args.speed <= 25:
         parser.error('Use --speed between 8 and 25.')
     from picarx import Picarx
@@ -307,9 +312,14 @@ def main():
             raise ValueError('Install the Vosk voice model first.')
         import torch
         from camera_scanner import CameraScanner
-        torch.set_num_threads(2)
-        scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=480)
+        torch.set_num_threads(args.inference_threads)
+        scanner = CameraScanner(str(Path(__file__).with_name('yolo11n.pt')), image_size=args.image_size)
         scanner.open_camera('picamera2')
+        # YOLO initializes both predictors during warm-up and can reset CPU
+        # thread counts. Apply our Pi budget AFTER that initialization.
+        torch.set_num_threads(args.inference_threads)
+        print(f'Camera inference: general={args.image_size}px; CPU threads={torch.get_num_threads()}; '
+              'freshness limit remains 0.75s', flush=True)
         from sparky_stream import SparkyStream
         stream = SparkyStream(args.stream_host, args.stream_port)
         stream.start()
@@ -383,7 +393,9 @@ def main():
             decision = rules.decide(Observation(human, sign, distance, road), time.monotonic())
             if mode == 'free':
                 decision = free_course.decide(decision, distance)
-            print(f'{mode}: camera={label}, nearby_person={human}, measured_distance={measured}cm; '
+            print(f'{mode}: camera={label}, nearby_person={human}, '
+                  f'scan_seconds={scanner.last_seconds:.3f}, frame_age={time.monotonic()-captured:.3f}s; '
+                  f'sign_served={rules.sign_served}, measured_distance={measured}cm; '
                   f'sonar={"OPEN SPACE (no return)" if car.ultrasonic.last_error == "no_return" else distance}; '
                   f'echo={car.ultrasonic.last_error or "OK"}, pulse={car.ultrasonic.last_pulse_us}us; '
                   f'{decision.reason}', '(preview)' if not args.drive else '', flush=True)

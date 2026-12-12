@@ -1,5 +1,18 @@
 # PiCar-X classroom connection kit
 
+## Camera processing and motion continuity
+
+Sparky uses a 320-pixel general person/sign detector plus the unchanged
+320-pixel custom sign model. `--image-size 480` restores the larger general
+model input for comparison; smaller inputs can miss small/distant people.
+The two-thread CPU budget is reapplied after both YOLO predictors warm up,
+since their initialization can override Torch thread settings.
+The 750 ms capture-age and 200 ms motor-renewal limits remain unchanged.
+Logs report scan duration, capture age and whether a sign has already been served.
+At a 430 ms scan interval, consecutive results can leave a gap in fresh coverage;
+aim for scans consistently below about 300 ms under voice and livestream load.
+Test people and the sign with motors disabled before the next supervised run.
+
 ## Automatic live camera viewer
 
 Sparky starts a read-only annotated camera feed on port 9001 at service startup,
