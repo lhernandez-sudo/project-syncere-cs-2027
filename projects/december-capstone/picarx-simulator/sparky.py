@@ -19,6 +19,7 @@ from ultrasonic_reader import navigation_distance
 from continuous_drive import ContinuousDrive
 from voice_audio import amplify_pcm16
 from voice_commands import match_command
+from roadside_sweep import RoadsideSweep, partial_sign_at_edge
 
 
 VOICE_PHRASES = (
@@ -89,6 +90,7 @@ def prepare_startup_camera(car, elevation: int = 25):
     """Stop first, then aim upward using this car's swapped pan/tilt wiring."""
     car.stop()
     car.set_cam_pan_angle(elevation)
+    car.set_cam_tilt_angle(0)
 
 
 def person_in_path(detections, minimum_height: float = 0.55, minimum_width: float = 0.35) -> bool:
@@ -348,9 +350,11 @@ def main():
         voice.start()
         ready, deadline = False, 0.0
         mode = 'guided'
+        camera_forward_after = 0.0
         rules = TrafficRules(speed=args.speed)
         free_course = FreeCourse()
         sign_approach = SignApproach(stop_area)
+        roadside_sweep = RoadsideSweep(car)
         print('Project SYNCERE / Sparky: STOPPED. Preparing microphone.', flush=True)
         while not shutdown.is_set():
             rules.record_motion(motors.take_movement())
@@ -378,6 +382,10 @@ def main():
                     rules = TrafficRules(speed=args.speed, stop_cm=20 if mode == 'free' else 30)
                     free_course = FreeCourse()
                     sign_approach = SignApproach(stop_area)
+                    roadside_sweep = RoadsideSweep(car)
+                    car.set_cam_tilt_angle(0)
+                    # Require a new forward frame after centering the head.
+                    camera_forward_after = time.monotonic() + 0.3
                     print(f'RUN {mode}: maximum 30 seconds; say STOP to cancel.', flush=True)
                 elif command in ('up', 'ahead'):
                     halted.set()
@@ -398,8 +406,19 @@ def main():
                 shutdown.wait(0.05)
                 continue
             captured, label, detections = snapshot
+            if captured < camera_forward_after:
+                motors.stop()
+                shutdown.wait(0.02)
+                continue
             human = person_in_path(detections, person_height, person_width)
             sign, approaching_sign, lost_sign = sign_approach.observe(detections, label, rules.sign_served)
+            if ((not rules.sign_served and (lost_sign or partial_sign_at_edge(detections)))
+                    or roadside_sweep.phase != 'idle'):
+                motors.stop()
+            sweep_block, sweep_sign, sweep_reason = roadside_sweep.update(
+                now=time.monotonic(), captured=captured, detections=detections,
+                trigger=lost_sign or partial_sign_at_edge(detections), served=rules.sign_served)
+            sign = sign or sweep_sign
             # Motor watchdog expires independently if a measurement blocks.
             measured = car.ultrasonic.read(times=1)
             distance = navigation_distance(measured, car.ultrasonic.last_error,
@@ -415,6 +434,8 @@ def main():
                     decision = Decision(0, 0, 'Stop: sign lost during approach; waiting to reacquire')
                 elif approaching_sign:
                     decision = Decision(min(decision.speed, 10), decision.angle, 'Approach visible sign slowly; not yet at calibrated stop size')
+            if sweep_block:
+                decision = Decision(0, 0, sweep_reason)
             print(f'{mode}: camera={label}, nearby_person={human}, '
                   f'scan_seconds={scanner.last_seconds:.3f}, frame_age={time.monotonic()-captured:.3f}s; '
                   f'sign_served={rules.sign_served}, measured_distance={measured}cm; '

@@ -31,7 +31,7 @@ class VoiceCommands(unittest.TestCase):
     def test_startup_stops_before_setting_camera_to_25(self):
         car = Mock()
         prepare_startup_camera(car)
-        self.assertEqual(car.mock_calls, [call.stop(), call.set_cam_pan_angle(25)])
+        self.assertEqual(car.mock_calls, [call.stop(), call.set_cam_pan_angle(25), call.set_cam_tilt_angle(0)])
 
     def test_camera_freshness_and_fault_stop(self):
         shutdown, halted = threading.Event(), threading.Event()

@@ -1,5 +1,21 @@
 # PiCar-X classroom connection kit
 
+## Stopped roadside-sign sweep
+
+Sparky retains 25-degree upward tilt and centers physical left/right at startup.
+When an unserved sign is clipped at a frame edge or lost during approach,
+it stops motors and searches -20, +20, then forward using `set_cam_tilt_angle()`.
+Settling is 0.3 seconds; only scans begun after settling count. Each unsuccessful
+pose requires two distinct frames. Any qualifying detected sign box can count,
+including a partial sign; there is no full-face requirement during a sweep.
+A reacquired sign starts/completes the existing three-second stopped interval.
+The head then returns forward and a fresh settled forward view is required
+before movement. A failed sweep remains stopped; reposition and issue a new
+course command. Person/sonar rules and voice stop still apply. No timed blind
+driving is used. This supplements the current calibration; it does not require
+recalibrating or claim an exact stopping distance. Validate head direction and
+recognition on the physical car during a supervised run.
+
 ## Calibrate a closer stop-sign approach
 
 Stop Sparky and any separate preview. Keep the car stationary at 25-degree
